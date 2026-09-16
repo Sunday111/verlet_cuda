@@ -412,6 +412,20 @@ void VerletCudaApp::DrawObjects()
 void VerletCudaApp::Tick()
 {
     klvk::Application::Tick();
+    const auto frame_start = std::chrono::steady_clock::now();
+    if (fps_interval_start_ == std::chrono::steady_clock::time_point{})
+        fps_interval_start_ = frame_start;
+    else
+    {
+        ++fps_interval_frames_;
+        const double seconds = std::chrono::duration<double>(frame_start - fps_interval_start_).count();
+        if (seconds >= 0.5)
+        {
+            measured_fps_ = static_cast<double>(fps_interval_frames_) / seconds;
+            fps_interval_start_ = frame_start;
+            fps_interval_frames_ = 0;
+        }
+    }
     render_snapshot_index_ = GetFrameInFlightIndex();
 
     UpdateCamera();
@@ -529,8 +543,12 @@ void VerletCudaApp::Tick()
         if (ImGui::CollapsingHeader("Perf"))
         {
             std::string txt = fmt::format("{}", sim_time);
-            ImGui::Text("%s", txt.data());                                      // NOLINT
-            ImGui::Text("Framerate: %f", static_cast<double>(GetFramerate()));  // NOLINT
+            ImGui::Text("%s", txt.data());  // NOLINT
+            if (measured_fps_ > 0.)
+                ImGui::Text("Measured FPS: %.1f", measured_fps_);  // NOLINT
+            else
+                ImGui::TextUnformatted("Measured FPS: sampling");
+            ImGui::Text("Clock FPS: %.1f", static_cast<double>(GetFramerate()));  // NOLINT
         }
 
         if (ImGui::CollapsingHeader("Emitters"))

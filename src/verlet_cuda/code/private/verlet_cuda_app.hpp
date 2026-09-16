@@ -2,6 +2,7 @@
 
 #include <fmt/chrono.h>
 
+#include <chrono>
 #include <edt/math/float_range.hpp>
 #include <edt/math/math.hpp>
 
@@ -69,6 +70,9 @@ private:
     struct BurstBenchmark;
     std::unique_ptr<BurstBenchmark> burst_benchmark_;
     size_t max_objects_count_ = constants::kMaxObjects;
+    std::chrono::steady_clock::time_point fps_interval_start_{};
+    size_t fps_interval_frames_ = 0;
+    double measured_fps_ = 0.;
     cudaStream_t cuda_stream_{};
 
     klvk::events::EventSubscription event_subscription_;
