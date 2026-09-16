@@ -41,7 +41,8 @@ compile as one translation unit. Measurements exclude rendering, rendering-buffe
 The arguments are particle count (`100000`, `1000000`, `1500000`, `2000000`, `3000000`, or `4000000`), scene (`sparse`,
 `dense`, `lattice`, `coincident`, `packed`, or `burst`), mode (`grid`, `sweep`, `frame`, or `evolve`), optional sample count
 (1–100000, default 50), and optional collision backend (`direct` or `cached`). The default backend is `cached` at three
-million particles and above, matching the application, and `direct` below that threshold.
+million particles and above, matching the application, and `direct` below that threshold. Two further optional arguments
+select burst speed (0–240, default 80) and motion (`linear` or `radial`, default `radial`); they affect only the `burst` scene.
 Performance decisions target 1–2 million particles; the 100k case is available for smaller checks. Run 1m, 1.5m and 2m with
 `packed` in `evolve` mode before adopting a kernel optimisation. The full population is uploaded before warmup; no measured
 mode includes spawning. `grid`, `sweep` and `frame` provide reset-based diagnostics; sparse cases are optional.
@@ -54,7 +55,8 @@ bottom simulation boundary. It uses the configured world's usable width. Bounds 
 checked before upload, so a population that does not fit without initial overlap fails before measurement.
 
 The `burst` scene uses the production `BurstLayout::Generate` with packing and shuffled storage enabled:
-1.001-diameter staggered spacing and the emitter's fixed shuffle seed. Use a 3840×2160 world for four million particles.
+1.001-diameter staggered spacing, the emitter's fixed shuffle seed, and initial radial speed 80.
+Use a 3840×2160 world for four million particles.
 This isolates the emitter's geometry and storage order in the kernel harness; use the application benchmark below to
 include the actual emitter and rendering loop.
 
@@ -68,7 +70,8 @@ it cannot fit without expansion or compression. The regular lattice uses `ceil(s
 rows to hold every location. Its spacing is `min(1.1, 1900 / columns, 1010 / rows)` world units so the layout fits inside the
 world. At two million particles the lattice spacing is below one unit and adjacent particles overlap. Coincident particles
 occur in pairs at the same lattice sites, using half as many locations; their sites remain 1.1 units apart up to two million
-particles. All scenes begin at rest and fit inside the simulation bounds. Initial grid lists have a fixed traversal order.
+particles. Non-burst scenes begin at rest; all scenes fit inside the simulation bounds. Initial grid lists have a fixed
+traversal order.
 
 In `grid`, `sweep` and `frame` modes, each sample restores the same objects, previous positions and grid before its start event,
 excluding reset copies from timing. `grid` measures clearing and population alone. A sweep measures the nine collision
@@ -146,7 +149,7 @@ Restore the defaults by setting width 1920, height 1040 and maximum objects 4000
 # Burst emitter and application benchmark
 
 In the application, open **Emitters → New Burst**, then enable the emitter. It queues the entire remaining
-particle budget in one activation, at rest, and uploads it together on the next frame. It does not emit batches
+particle budget in one activation and uploads it together on the next frame. It does not emit batches
 over successive frames. **Rearm** permits another burst if capacity remains; cloning creates a disabled, rearmed copy.
 
 Both options are enabled by default:
@@ -155,6 +158,12 @@ Both options are enabled by default:
   Disabling it retains row order. Shuffling changes storage order, not the initial set of positions.
 - **Packing** uses dense staggered rows at 1.001 particle diameters, starting at the bottom world margin.
   Disabling it distributes positions over the whole world on an even rectangular grid.
+
+**Speed** sets the initial velocity magnitude in world units per second (0–240, default 80, matching the radial emitter).
+**Radial**, the default motion, sends particles outwards from the centre of their bounding box; a particle exactly at
+that centre moves upwards. **Linear** gives every particle the same upward velocity. Initial positions remain unchanged:
+velocity is encoded in the previous position using one simulation substep. A speed of zero spawns particles at rest.
+The centre and velocity field do not depend on the storage shuffle. These are initial velocities, not sustained forces.
 
 A packed burst that cannot fit spawns nothing and disables the emitter with an explanatory message.
 The layout concerns the new burst; it does not prevent overlap with particles already in the simulation.
@@ -175,6 +184,8 @@ The default runs 2m, 3m and 4m particles with both options enabled, using **visi
 Visible runs use the window size assigned by the desktop; output records the actual framebuffer dimensions.
 Configure the larger world above first. `--particles`, `--warmup`, and `--samples` customise the run;
 `--no-shuffle-storage` and `--no-packing` disable the corresponding emitter options.
+`--speed 80 --motion radial` selects the default initial velocity; use `--speed 0` to reproduce stationary-burst results.
+The JSON results include speed and motion so different initial conditions remain distinguishable.
 For headless validation, explicitly use `--presentation offscreen`; keep that result separate from visible timings.
 Logs, configurations, per-run CSVs and `summary.json` are saved under the required output directory.
 The application also writes `<particles>.csv.frames.csv`, containing consecutive `PostTick` intervals, with

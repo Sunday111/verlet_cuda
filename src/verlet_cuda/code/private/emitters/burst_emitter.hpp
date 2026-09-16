@@ -1,5 +1,6 @@
 #pragma once
 
+#include "burst_layout.hpp"
 #include "emitter.hpp"
 
 namespace verlet
@@ -15,6 +16,8 @@ public:
 
     bool shuffle_storage = true;
     bool packing = true;
+    float speed = 80.f;
+    BurstMotion motion = BurstMotion::Radial;
 
 private:
     bool emitted_ = false;

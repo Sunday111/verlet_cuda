@@ -126,6 +126,13 @@ void VerletCudaApp::Initialize()
         BurstEmitter emitter;
         emitter.shuffle_storage = config.value("shuffle_storage", true);
         emitter.packing = config.value("packing", true);
+        emitter.speed = config.value("speed", 80.f);
+        const auto motion = config.value("motion", std::string{"radial"});
+        klvk::ErrorHandling::Ensure(motion == "linear" || motion == "radial", "Invalid burst motion");
+        klvk::ErrorHandling::Ensure(
+            edt::Math::IsFinite(emitter.speed) && emitter.speed >= 0.f && emitter.speed <= 240.f,
+            "Invalid burst speed");
+        emitter.motion = motion == "linear" ? BurstMotion::Linear : BurstMotion::Radial;
         emitter.enabled = true;
         emitter.Tick(*this);
         SpawnPendingObjects();

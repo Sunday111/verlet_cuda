@@ -3,14 +3,45 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <span>
 #include <vector>
 
 #include "constants.hpp"
 
 namespace verlet
 {
+enum class BurstMotion
+{
+    Linear,
+    Radial
+};
+
 struct BurstLayout
 {
+    [[nodiscard]] static Vec2f Centre(std::span<const Vec2f> positions)
+    {
+        if (positions.empty()) return {};
+        auto minimum = positions.front(), maximum = minimum;
+        for (const auto& position : positions)
+            for (size_t axis = 0; axis < 2; ++axis)
+            {
+                minimum[axis] = std::min(minimum[axis], position[axis]);
+                maximum[axis] = std::max(maximum[axis], position[axis]);
+            }
+        return (minimum + maximum) * 0.5f;
+    }
+
+    [[nodiscard]] static Vec2f PreviousPosition(Vec2f position, Vec2f centre, float speed, BurstMotion motion)
+    {
+        Vec2f direction = Vec2f::AxisY();
+        if (motion == BurstMotion::Radial)
+        {
+            const auto offset = position - centre;
+            if (offset.SquaredLength() > 0.f) direction = offset.Normalized();
+        }
+        return position - direction * (speed * constants::kTimeSubStepDurationSeconds);
+    }
+
     [[nodiscard]] static std::vector<Vec2f> Generate(size_t count, bool packing, bool shuffle_storage)
     {
         if (count == 0) return {};

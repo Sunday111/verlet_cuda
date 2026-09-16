@@ -34,10 +34,10 @@ int main(int argc, char** argv)
             "Usage: benchmark 100000|1000000|1500000|2000000|3000000|4000000 "
             "sparse|dense|lattice|coincident|packed|burst "
             "grid|sweep|frame|evolve "
-            "[samples] [direct|cached]");
+            "[samples] [direct|cached] [burst-speed] [linear|radial]");
         return EXIT_FAILURE;
     };
-    if (argc < 4 || argc > 6) return usage();
+    if (argc < 4 || argc > 8) return usage();
     const auto parse = [](std::string_view argument, size_t& value)
     {
         const auto result = std::from_chars(argument.data(), argument.data() + argument.size(), value);
@@ -56,9 +56,21 @@ int main(int argc, char** argv)
     if (argc >= 5 && (!parse(argv[4], samples) || samples == 0 || samples > 100000)) return usage();
 
     const std::string_view backend =
-        argc == 6 ? argv[5] : (count >= verlet::constants::kCollisionCacheMinObjects ? "cached" : "direct");
+        argc >= 6 ? argv[5] : (count >= verlet::constants::kCollisionCacheMinObjects ? "cached" : "direct");
     if (backend != "direct" && backend != "cached") return usage();
     const bool use_cache = backend == "cached";
+    float burst_speed = 80.f;
+    if (argc >= 7)
+    {
+        const std::string_view text{argv[6]};
+        const auto result = std::from_chars(text.data(), text.data() + text.size(), burst_speed);
+        if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || !std::isfinite(burst_speed) ||
+            burst_speed < 0.f || burst_speed > 240.f)
+            return usage();
+    }
+    const std::string_view motion = argc >= 8 ? argv[7] : "radial";
+    if (motion != "linear" && motion != "radial") return usage();
+    const auto burst_motion = motion == "linear" ? verlet::BurstMotion::Linear : verlet::BurstMotion::Radial;
 
     cudaDeviceProp properties{};
     Check(cudaGetDeviceProperties(&properties, 0), "Get CUDA device properties");
@@ -175,7 +187,12 @@ int main(int argc, char** argv)
     Check(cudaMemcpy(seed_objects, input.data(), object_bytes, cudaMemcpyHostToDevice), "Upload seed objects");
     Check(cudaMemcpy(seed_cells, grid.data(), grid_bytes, cudaMemcpyHostToDevice), "Upload seed grid");
     std::vector<verlet::Vec2f> previous(count);
-    for (size_t index = 0; index < count; ++index) previous[index] = input[index].position;
+    const auto centre = verlet::BurstLayout::Centre(burst);
+    for (size_t index = 0; index < count; ++index)
+        previous[index] =
+            scene == "burst"
+                ? verlet::BurstLayout::PreviousPosition(input[index].position, centre, burst_speed, burst_motion)
+                : input[index].position;
     verlet::Vec2f *previous_positions = nullptr, *seed_previous_positions = nullptr;
     const size_t previous_bytes = count * sizeof(verlet::Vec2f);
     Check(cudaMalloc(&previous_positions, previous_bytes), "Allocate previous positions");

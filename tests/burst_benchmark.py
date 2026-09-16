@@ -13,6 +13,8 @@ def main():
     parser.add_argument('--binary', type=Path, default=Path('build/bin/verlet_cuda'))
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--particles', type=int, nargs='+', default=[2000000, 3000000, 4000000])
+    parser.add_argument('--speed', type=float, default=80.)
+    parser.add_argument('--motion', choices=['linear', 'radial'], default='radial')
     parser.add_argument('--warmup', type=int, default=120)
     parser.add_argument('--samples', type=int, default=300)
     parser.add_argument('--presentation', choices=['visible', 'offscreen'], default='visible')
@@ -21,6 +23,8 @@ def main():
     args = parser.parse_args()
     if args.warmup < 1 or args.samples < 1 or any(n < 1 for n in args.particles):
         parser.error('particle counts, warmup and samples must be positive')
+    if not math.isfinite(args.speed) or not 0 <= args.speed <= 240:
+        parser.error('speed must be finite and between 0 and 240')
     binary = args.binary.resolve(strict=True)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -38,6 +42,7 @@ def main():
             'application': {'burst_benchmark': {
                 'particles': count, 'warmup': args.warmup, 'samples': args.samples,
                 'shuffle_storage': args.shuffle_storage, 'packing': args.packing,
+                'speed': args.speed, 'motion': args.motion,
                 'output': str(result_path),
             }},
         }
@@ -60,7 +65,8 @@ def main():
         assert int(row['particles']) == count and int(row['frames']) == args.samples
         result = {'particles': count, 'mean_ms': float(row['total_ms']) / args.samples,
                   'presentation': args.presentation, 'shuffle_storage': args.shuffle_storage,
-                  'packing': args.packing, 'warmup': args.warmup, 'samples': args.samples}
+                  'packing': args.packing, 'warmup': args.warmup, 'samples': args.samples,
+                  'speed': args.speed, 'motion': args.motion}
         result['framebuffer_width'] = int(row['framebuffer_width'])
         result['framebuffer_height'] = int(row['framebuffer_height'])
         if frame_path.exists():
