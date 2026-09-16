@@ -43,3 +43,9 @@ yae build
 ```bash
 yae run
 ```
+
+# Documentation
+
+[Illustrated CUDA optimisation tutorial](documentation/optimisations.html) — a standalone HTML guide to the
+particle solver, deterministic spatial caching and performance results, with interactive diagrams.
+Open the HTML file in a browser.
