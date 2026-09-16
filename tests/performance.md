@@ -1,6 +1,7 @@
 # Packed, shuffled burst performance
 
-Measured on 2026-09-15 against application revision `4bfee7b`.
+The stationary-burst measurements below were made on 2026-09-15 against application revision `4bfee7b`,
+with zero initial speed. Moving-burst measurements follow in a separate section.
 
 ## Workload
 
@@ -56,16 +57,16 @@ Build the kernel benchmark using the [test instructions](readme.md#kernel-benchm
 Both backends are available in the same executable for comparisons:
 
 ```sh
-/tmp/kernel-benchmark 4000000 burst evolve 100 direct > /tmp/burst-direct.csv
-/tmp/kernel-benchmark 4000000 burst evolve 100 cached > /tmp/burst-cached.csv
+/tmp/kernel-benchmark 4000000 burst evolve 100 direct 0 radial > /tmp/burst-direct.csv
+/tmp/kernel-benchmark 4000000 burst evolve 100 cached 0 radial > /tmp/burst-cached.csv
 ```
 
 Configure the application world as described in the [application instructions](readme.md#application-world-size-and-capacity),
 then run the opt-in full application benchmark:
 
 ```sh
-python3 tests/burst_benchmark.py --particles 4000000 --presentation offscreen --samples 300 --output /tmp/burst-300
-python3 tests/burst_benchmark.py --particles 4000000 --presentation offscreen --samples 2000 --output /tmp/burst-2000
+python3 tests/burst_benchmark.py --particles 4000000 --presentation offscreen --speed 0 --samples 300 --output /tmp/burst-300
+python3 tests/burst_benchmark.py --particles 4000000 --presentation offscreen --speed 0 --samples 2000 --output /tmp/burst-2000
 ```
 
 Repeat baseline and candidate runs in alternating order, and compare their PPM captures with `cmp`. Keep framebuffer size,
@@ -136,3 +137,59 @@ batch mean includes the final GPU drain. Clocks were unlocked and these results 
 The final 300- and 2,000-frame klvk captures matched the original solver byte for byte, with the same SHA-256 values listed
 above. The 121 collision cases, multicell/integration checks, 24 GPU grid comparisons and seven bitwise replays passed.
 The forced-cache coincident-particle frame test also matched the direct backend (`27ce39aa4fb2a216`).
+
+## Moving bursts (2026-09-17)
+
+All comparisons use four million packed, shuffled particles with an initial speed of 80 world units per second.
+Radial velocity points away from the bounding-box centre of the spawned group. The exact centre uses an upward direction.
+The emitter records velocity through previous positions without moving the initial layout. All solver variants use the
+same new emitter and diagnostic configuration; their solver revisions are listed below. The hardware, compiler,
+3840×2160 physics world and 1920×1080 offscreen framebuffer match the stationary measurements above.
+
+Each stage was measured twice for 300 consecutive frames after 120 settling frames, alternating solver variants.
+Spawning is outside timing; simulation, rendering, snapshot copying and synchronisation remain inside it.
+
+| Solver stage | Solver revision | Mean ms/frame | Average FPS | Frame-time reduction from original |
+| --- | --- | ---: | ---: | ---: |
+| Original | `4bfee7b` | 32.597 | 30.7 | — |
+| Spatial cache | `f11a87d` | 17.940 | 55.7 | 45.0% |
+| Fused integration and grid population | `9749ccf` | 17.479 | 57.2 | 46.4% |
+| Separate cached positions and links | `8206553` | 15.172 | 65.9 | 53.5% |
+
+Every capture in this comparison matched byte for byte. Frame 421 SHA-256:
+`455cff5aec8bfb36e69a3853a88446fce3bf3e435541221ae37610fdec75cc0e`.
+
+These are initial velocities, not sustained forces. The existing damping reduces motion during settling; the startup
+comparison below also measures the first 300 frames after one untimed frame.
+
+To reproduce the final solver measurements, explicitly select the moving burst:
+
+```sh
+python3 tests/burst_benchmark.py --particles 4000000 --speed 80 --motion radial --presentation offscreen --samples 300 --output /tmp/moving-burst
+python3 tests/burst_benchmark.py --particles 4000000 --speed 80 --motion radial --presentation offscreen --samples 2000 --output /tmp/moving-burst-long
+python3 tests/burst_benchmark.py --particles 4000000 --speed 80 --motion radial --presentation offscreen --warmup 1 --samples 300 --output /tmp/moving-burst-startup
+```
+
+### Longer run and alternative intervals
+
+| Workload and measured interval | Original ms/frame | Final ms/frame | Final average FPS | Frame-time reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Radial, 2,000 frames after 120 settling frames | 35.474 | 15.598 | 64.1 | 56.0% |
+| Radial startup, 300 frames after one untimed frame | 31.032 | 14.034 | 71.3 | 54.8% |
+| Linear, 300 frames after 120 settling frames | 30.789 | 10.391 | 96.2 | 66.3% |
+
+The final radial 2,000-frame run had a median of 15.573 ms, p95 of 16.882 ms, p99 of 17.297 ms and maximum of
+18.538 ms. 137 of 2,000 intervals (6.85%) exceeded 16.667 ms. Average throughput exceeds 60 FPS, but stable 60 FPS
+remains unmet. These are application `PostTick` intervals, not physical display presentation times. The linear run had
+a 12.017 ms p99 and no intervals above 16.667 ms in its 300-frame sample; that result does not generalise to radial motion.
+
+All three additional baseline/final pairs matched byte for byte. Capture hashes:
+
+- Radial, frame 2121: `7dcd06b8ccd5682ff9a56c4d466cd692ca8ed360ab792fac15198c849bfddbdb`.
+- Radial startup, frame 302: `f162781152630dcac8c0b54e81ff89e9d62a4e9a43df9cab01750ce235cd9a54`.
+- Linear, frame 421: `91f9a87b9b6e641fc65794ddfb4af14e34af31a163c4394a0188d4cb840c0ccf`.
+
+The CPU burst regression covers velocity magnitude, direction, zero speed, the centre fallback and shuffle-independent
+centre selection. The moving 100,000-particle frame check matched canonical state hashes for direct and forced-cache
+backends (`d0f5a8dc63f9afcc`). An offscreen UI capture confirmed the speed field and Linear/Radial controls, with speed 80
+and Radial selected by default.
