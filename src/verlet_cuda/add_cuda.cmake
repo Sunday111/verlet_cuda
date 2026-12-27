@@ -9,6 +9,10 @@ target_compile_options(
     verlet_cuda
     PRIVATE
         $<$<COMPILE_LANG_AND_ID:CUDA,Clang>:--cuda-include-ptx=sm_${CMAKE_CUDA_ARCHITECTURES}>)
+# Clang's CUDA link rule must also handle the host C++ LTO objects.
+if(CMAKE_INTERPROCEDURAL_OPTIMIZATION AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    target_link_options(verlet_cuda PRIVATE "$<$<LINK_LANG_AND_ID:CUDA,Clang>:${CMAKE_CXX_COMPILE_OPTIONS_IPO}>")
+endif()
 target_link_libraries(verlet_cuda PRIVATE Thrust CUDA::toolkit)
 
 set(VERLET_WORLD_WIDTH 1920 CACHE STRING "Physics world width")
