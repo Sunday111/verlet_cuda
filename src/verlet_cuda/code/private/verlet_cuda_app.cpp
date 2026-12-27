@@ -88,6 +88,7 @@ void VerletCudaApp::Initialize()
     SetClearColor({});
     GetWindow().SetSize(1920, 1080);
     GetWindow().SetTitle("Cuda and Vulkan");
+    ImGui::GetStyle().FontScaleMain = 2.f;
 
     CreateCircleMaskTexture();
     CreatePipeline();
