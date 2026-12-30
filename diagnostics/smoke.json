@@ -1,11 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "presentation": "offscreen",
-  "framebuffer_size": [1280, 720],
+  "size": [1280, 720],
   "initial_cursor_position": [640, 360],
   "clock": {
     "mode": "fixed",
-    "step_seconds": 0.016666666666666666
+    "fps": 60
   },
   "input": [
     {

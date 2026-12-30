@@ -105,8 +105,7 @@ void VerletCudaApp::Initialize()
         camera_.zoom = std::max(std::powf(1.1f, zoom_power_), std::numeric_limits<float>::lowest());
     } while (camera_.zoom > 1.f / constants::kWorldRange.Extent().Max());
 
-    if (const auto* application = GetDiagnosticApplicationConfig();
-        application && application->contains("burst_benchmark"))
+    if (const auto* application = GetRunApplicationConfig(); application && application->contains("burst_benchmark"))
     {
         const auto& config = application->at("burst_benchmark");
         max_objects_count_ = config.at("particles").get<size_t>();
