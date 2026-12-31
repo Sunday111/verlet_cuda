@@ -21,8 +21,8 @@ With Clang, CUDA installed in `/opt/cuda`, and the dependencies fetched:
 clang++ -O3 -DNDEBUG -std=c++23 --cuda-gpu-arch=sm_75 --cuda-include-ptx=sm_75 \
   --cuda-path=/opt/cuda -Wno-unknown-cuda-version \
   -I/opt/cuda/include/cccl -I src/verlet_cuda/code/private \
-  -I"$YAE_CLONED_REPOSITORIES_DIR/Sunday111/edt/main/modules/edt/code/public" \
-  -I"$YAE_CLONED_REPOSITORIES_DIR/fmtlib/fmt/12.2.0/include" \
+  -I"../deps/edt/modules/edt/code/public" \
+  -I"../deps/fmt/include" \
   tests/collisions.cu -L/opt/cuda/lib64 -Wl,-rpath,/opt/cuda/lib64 -lcudart -o /tmp/collision-test
 /tmp/collision-test
 ```
@@ -215,7 +215,7 @@ ordered and shuffled storage. Run it explicitly:
 ```sh
 clang++ -O2 -std=c++23 -DVERLET_WORLD_WIDTH=3840 -DVERLET_WORLD_HEIGHT=2160 \
   -I src/verlet_cuda/code/private \
-  -I "$YAE_CLONED_REPOSITORIES_DIR/Sunday111/edt/main/modules/edt/code/public" \
+  -I "../deps/edt/modules/edt/code/public" \
   tests/burst_layout.cpp -o /tmp/burst-layout-test
 /tmp/burst-layout-test
 ```
@@ -228,8 +228,8 @@ space, and rejection of invalid counts, intervals and motion parameters. Run fro
 ```sh
 out=$(mktemp -d)
 clang++ -O2 -std=c++23 -I src/verlet_cuda/code/private \
-  -I "$YAE_CLONED_REPOSITORIES_DIR/Sunday111/edt/main/modules/edt/code/public" \
-  -I "$YAE_CLONED_REPOSITORIES_DIR/nlohmann/json/develop/include" \
+  -I "../deps/edt/modules/edt/code/public" \
+  -I "../deps/json/include" \
   tests/particle_capacity.cpp -o "$out/particle-capacity"
 "$out/particle-capacity"
 ```

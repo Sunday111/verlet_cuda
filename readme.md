@@ -12,22 +12,10 @@ This project uses `yae` to clone dependencies, generate CMake files, configure C
 
 ```bash
 git clone https://github.com/Sunday111/yae
-git clone https://github.com/Sunday111/verlet_cuda
-cd verlet_cuda
-```
-
-You can invoke `yae` directly from its checkout:
-
-```bash
-../yae/yae configure
-../yae/yae build
-../yae/yae run
-```
-
-Or install a system symlink and call it as `yae`:
-
-```bash
-sudo ln -sf "$HOME/github/Sunday111/yae/yae" /usr/bin/yae
+export PATH="$PWD/yae:$PATH"
+yae clone https://github.com/Sunday111/verlet_cuda --workspace_dir ./work --locked
+cd work/verlet_cuda
+yae build --frozen
 ```
 
 Compiler, generator, build directory, build targets and the default run target live in `yae_project.json` under
