@@ -50,6 +50,7 @@ Use `--` to forward arguments through YAE. Relative klvk paths resolve from the 
 (`build/bin` by default). Use an absolute path for a configuration in the checkout.
 
 ```bash
+yae run verlet_cuda -- --help
 yae run verlet_cuda -- --klvk help
 yae run verlet_cuda -- --klvk record
 yae run verlet_cuda -- --klvk record session.json
