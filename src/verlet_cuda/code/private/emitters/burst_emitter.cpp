@@ -1,10 +1,9 @@
 #include "burst_emitter.hpp"
 
-#include <imgui.h>
+#include <kiki/ui.hpp>
 
 #include "burst_layout.hpp"
 #include "coloring/spawn_color/spawn_color_strategy.hpp"
-#include "klvk/ui/imgui_helpers.hpp"
 #include "verlet_cuda_app.hpp"
 
 namespace verlet
@@ -34,38 +33,27 @@ void BurstEmitter::Tick(VerletCudaApp& app)
     emitted_ = true;
 }
 
-void BurstEmitter::GUI()
+void BurstEmitter::GUI(kiki::Context& ui)
 {
-    ImGui::PushID(this);
-    if (ImGui::CollapsingHeader("Burst"))
+    if (!ui.Header("Burst")) return;
+    DrawControls(ui);
+    ui.Checkbox("Shuffle storage", shuffle_storage).Apply(shuffle_storage);
+    ui.Checkbox("Packing", packing).Apply(packing);
+    ui.Drag("Speed (units/s)", speed, 0.5, 0.f, 240.f).Apply(speed);
+    if (ui.Radio("Linear", motion == BurstMotion::Linear)) motion = BurstMotion::Linear;
+    ui.SameLine();
+    if (ui.Radio("Radial", motion == BurstMotion::Radial)) motion = BurstMotion::Radial;
+    ui.Text("Spawns the remaining budget once.");
+    if (does_not_fit_)
     {
-        DeleteButton();
-        ImGui::SameLine();
-        CloneButton();
-        EnabledCheckbox();
-        ImGui::Checkbox("Shuffle storage", &shuffle_storage);
-        ImGui::Checkbox("Packing", &packing);
-        klvk::ImGuiHelper::FiniteDragFloat(
-            "Speed",
-            speed,
-            0.5f,
-            0.f,
-            240.f,
-            "%.1f world units/s",
-            ImGuiSliderFlags_AlwaysClamp);
-        if (ImGui::RadioButton("Linear", motion == BurstMotion::Linear)) motion = BurstMotion::Linear;
-        ImGui::SameLine();
-        if (ImGui::RadioButton("Radial", motion == BurstMotion::Radial)) motion = BurstMotion::Radial;
-        ImGui::TextUnformatted("Spawns the entire remaining particle budget once.");
-        if (does_not_fit_)
-            ImGui::TextUnformatted("Packed burst does not fit in this world. No particles were spawned.");
-        if (ImGui::Button("Rearm"))
-        {
-            emitted_ = false;
-            does_not_fit_ = false;
-        }
+        ui.Text("Packed burst does not fit.");
+        ui.Text("No particles were spawned.");
     }
-    ImGui::PopID();
+    if (ui.Button("Rearm"))
+    {
+        emitted_ = false;
+        does_not_fit_ = false;
+    }
 }
 
 void BurstEmitter::ResetRuntimeState()

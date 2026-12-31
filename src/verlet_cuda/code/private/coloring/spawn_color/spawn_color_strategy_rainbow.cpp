@@ -1,13 +1,13 @@
 #include "spawn_color_strategy_rainbow.hpp"
 
+#include <kiki/ui.hpp>
+
 #include "edt/math/math.hpp"
-#include "imgui.h"
-#include "klvk/ui/imgui_helpers.hpp"
 #include "verlet_cuda_app.hpp"
 
 namespace verlet
 {
-[[nodiscard]] ObjectColorFunction SpawnColorStrategyRainbow ::GetColorFunction()
+[[nodiscard]] ObjectColorFunction SpawnColorStrategyRainbow::GetColorFunction()
 {
     return [t = edt::Math::DegToRad(phase_degrees_) +
                 frequency_ * GetApp().GetTimeSeconds()]([[maybe_unused]] const VerletObject& object)
@@ -22,10 +22,9 @@ namespace verlet
     };
 }
 
-void SpawnColorStrategyRainbow::DrawGUI()
+void SpawnColorStrategyRainbow::DrawGUI(kiki::Context& ui)
 {
-    klvk::ImGuiHelper::FiniteSliderFloat("Phase", phase_degrees_, 0.f, 180.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
-    klvk::ImGuiHelper::FiniteDragFloat("Frequency", frequency_, 0.05f, 0.f, 2.f, "%.2f rad/s");
-    frequency_ = std::max(frequency_, 0.f);
+    ui.Slider("Phase (deg)", phase_degrees_, 0.f, 180.f).Apply(phase_degrees_);
+    ui.Drag("Frequency (rad/s)", frequency_, 0.05, 0.f, 2.f).Apply(frequency_);
 }
 }  // namespace verlet

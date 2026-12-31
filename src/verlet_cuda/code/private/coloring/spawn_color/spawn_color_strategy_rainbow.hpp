@@ -10,7 +10,7 @@ public:
     using SpawnColorStrategy::SpawnColorStrategy;
     [[nodiscard]] ObjectColorFunction GetColorFunction() override;
     [[nodiscard]] const refl::Type& GetType() const override { return *refl::GetTypeInfo<SpawnColorStrategyRainbow>(); }
-    void DrawGUI() override;
+    void DrawGUI(kiki::Context& ui) override;
 
 private:
     float phase_degrees_ = 0.f;

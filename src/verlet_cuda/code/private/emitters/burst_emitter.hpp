@@ -9,7 +9,7 @@ class BurstEmitter : public Emitter
 {
 public:
     void Tick(VerletCudaApp& app) override;
-    void GUI() override;
+    void GUI(kiki::Context& ui) override;
     void ResetRuntimeState() override;
     [[nodiscard]] std::unique_ptr<Emitter> Clone() const override;
     [[nodiscard]] constexpr EmitterType GetType() const override { return EmitterType::Burst; }

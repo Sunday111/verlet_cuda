@@ -1,7 +1,12 @@
 #pragma once
 
-#include "refl/get_type_info.hpp"
 #include "coloring/object_color_function.hpp"
+#include "refl/get_type_info.hpp"
+
+namespace kiki
+{
+class Context;
+}
 
 namespace verlet
 {
@@ -13,7 +18,7 @@ public:
     virtual ~SpawnColorStrategy() = default;
     [[nodiscard]] virtual ObjectColorFunction GetColorFunction() = 0;
     [[nodiscard]] virtual const refl::Type& GetType() const = 0;
-    virtual void DrawGUI() {}
+    virtual void DrawGUI(kiki::Context&) {}
 
     [[nodiscard]] const VerletCudaApp& GetApp() const { return *app_; }
 

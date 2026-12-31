@@ -32,7 +32,7 @@ public:
     explicit RadialEmitter(const RadialEmitterConfig& in_config);
 
     void Tick(VerletCudaApp& app) override;
-    void GUI() override;
+    void GUI(kiki::Context& ui) override;
     [[nodiscard]] std::unique_ptr<Emitter> Clone() const override;
     [[nodiscard]] constexpr EmitterType GetType() const override { return EmitterType::Radial; }
     void ResetRuntimeState() override;
