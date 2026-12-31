@@ -38,7 +38,7 @@ yae run
 ## Record and replay
 
 Use `--` to forward arguments through YAE. Relative klvk paths resolve from the executable directory
-(`build/bin` by default). Use an absolute path for a configuration in the checkout.
+(`../build/bin` by default). Use an absolute path for a configuration in the checkout.
 
 ```bash
 yae run verlet_cuda -- --help
@@ -73,7 +73,7 @@ yae run verlet_cuda -- --klvk run "$PWD/diagnostics/smoke.json"
 
 The [version 2 configuration](diagnostics/smoke.json) sets `size` to 1280×720 and `clock.fps` to 60,
 schedules mouse input and captures frames 30 and 60 without the UI. The application exits after
-writing `settled.ppm` and `fallen.ppm` under `build/bin/verlet_cuda-smoke/`. Offscreen runs still require
+writing `settled.ppm` and `fallen.ppm` under `../build/bin/verlet_cuda-smoke/`. Offscreen runs still require
 a CUDA-capable GPU with Vulkan interop. The [application benchmark](tests/readme.md#burst-emitter-and-application-benchmark)
 uses the same configuration format with an `application.burst_benchmark` object.
 

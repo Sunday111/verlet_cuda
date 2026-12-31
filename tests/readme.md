@@ -145,7 +145,7 @@ The application defaults to a 1920×1040 physics world and a maximum of 4,000,00
 For larger populations, configure the world and capacity after the initial YAE configuration:
 
 ```sh
-cmake -S . -B build -DVERLET_WORLD_WIDTH=3840 -DVERLET_WORLD_HEIGHT=2160 -DVERLET_MAX_OBJECTS=4000000
+yae configure -- -DVERLET_WORLD_WIDTH=3840 -DVERLET_WORLD_HEIGHT=2160 -DVERLET_MAX_OBJECTS=4000000
 yae build verlet_cuda
 ```
 

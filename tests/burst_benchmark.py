@@ -54,7 +54,7 @@ def read_result(args, count, result_path, frame_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--binary', type=Path, default=Path('build/bin/verlet_cuda'))
+    parser.add_argument('--binary', type=Path, default=Path(__file__).resolve().parents[2] / 'build/bin/verlet_cuda')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--particles', type=int, nargs='+', default=[2000000, 3000000, 4000000])
     parser.add_argument('--speed', type=float, default=80.)
