@@ -49,7 +49,7 @@ execute_process(
             --plan-entry "manifest\tcontent/klvk_compute_shader_example_copy_files.manifest"
             --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/compute_shader/content"
             --plan-entry "manifest\tcontent/klvk_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/klvk/content"
+            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk/content"
             --plan-entry "manifest\tcontent/klvk_curve_fractal_example_copy_files.manifest"
             --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/curve_fractal/content"
             --plan-entry "manifest\tcontent/klvk_fractal_example_copy_files.manifest"
@@ -118,15 +118,15 @@ option(ZLIB_INSTALL "" OFF)
 add_subdirectory(${YAE_zlib_SOURCES} yae_modules/madler/zlib/v1.3.2 SYSTEM)
 
 include(${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/dependencies/zlib_target.cmake)
-set(YAE_klvk_image_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/image)
-add_subdirectory(${YAE_klvk_image_SOURCES} yae_modules/Sunday111/klvk/main/image SYSTEM)
+set(YAE_klvk_image_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk_image)
+add_subdirectory(${YAE_klvk_image_SOURCES} yae_modules/Sunday111/klvk/main/modules/klvk_image SYSTEM)
 
 # https://github.com/nlohmann/json develop
 set(YAE_nlohmann_json_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/nlohmann/json/develop)
 add_subdirectory(${YAE_nlohmann_json_SOURCES} yae_modules/nlohmann/json/develop SYSTEM)
 
-set(YAE_klvk_rhi_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/rhi)
-add_subdirectory(${YAE_klvk_rhi_SOURCES} yae_modules/Sunday111/klvk/main/rhi SYSTEM)
+set(YAE_klvk_rhi_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk_rhi)
+add_subdirectory(${YAE_klvk_rhi_SOURCES} yae_modules/Sunday111/klvk/main/modules/klvk_rhi SYSTEM)
 
 set(YAE_refl_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/refl/main/modules/refl)
 add_subdirectory(${YAE_refl_SOURCES} yae_modules/Sunday111/refl/main/modules/refl SYSTEM)
@@ -186,8 +186,8 @@ add_subdirectory(${YAE_vulkan_hpp_sunday_SOURCES} yae_modules/Sunday111/Vulkan-H
 set(YAE_vma_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0)
 add_subdirectory(${YAE_vma_SOURCES} yae_modules/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0 SYSTEM)
 
-set(YAE_kiki_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/kiki)
-add_subdirectory(${YAE_kiki_SOURCES} yae_modules/Sunday111/klvk/main/kiki SYSTEM)
+set(YAE_kiki_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/kiki)
+add_subdirectory(${YAE_kiki_SOURCES} yae_modules/Sunday111/klvk/main/modules/kiki SYSTEM)
 
 # https://github.com/glfw/glfw master
 set(YAE_glfw_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/glfw/glfw/master)
@@ -215,8 +215,8 @@ option(FT_DISABLE_BZIP2 "" ON)
 option(FT_DISABLE_ZLIB "" ON)
 add_subdirectory(${YAE_freetype_SOURCES} yae_modules/freetype/freetype/VER-2-14-3 SYSTEM)
 
-set(YAE_klvk_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/klvk)
-add_subdirectory(${YAE_klvk_SOURCES} yae_modules/Sunday111/klvk/main/klvk SYSTEM)
+set(YAE_klvk_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk)
+add_subdirectory(${YAE_klvk_SOURCES} yae_modules/Sunday111/klvk/main/modules/klvk SYSTEM)
 
 set(YAE_verlet_cuda_SOURCES src/verlet_cuda)
 add_subdirectory(${YAE_verlet_cuda_SOURCES} yae_modules/src/verlet_cuda SYSTEM)
