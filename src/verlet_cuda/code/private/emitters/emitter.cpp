@@ -1,31 +1,20 @@
 #include "emitter.hpp"
 
-#include <imgui.h>
+#include <kiki/ui.hpp>
 
 namespace verlet
 {
-void Emitter::DeleteButton()
+void Emitter::DrawControls(kiki::Context& ui)
 {
-    if (!pending_kill && ImGui::Button("Delete"))
-    {
-        pending_kill = true;
-    }
-}
-void Emitter::CloneButton()
-{
-    if (!clone_requested && ImGui::Button("Clone"))
-    {
-        clone_requested = true;
-    }
-}
-
-void Emitter::EnabledCheckbox()
-{
-    ImGui::Checkbox("Enabled", &enabled);
+    if (ui.Button("Delete")) pending_kill = true;
+    ui.SameLine();
+    if (ui.Button("Clone")) clone_requested = true;
+    ui.Checkbox("Enabled", enabled).Apply(enabled);
 }
 
 void Emitter::ResetRuntimeState()
 {
+    ui_id = 0;
     pending_kill = false;
     clone_requested = false;
     enabled = false;

@@ -2,7 +2,7 @@
 
 namespace verlet
 {
-[[nodiscard]] ObjectColorFunction SpawnColorStrategyArray ::GetColorFunction()
+[[nodiscard]] ObjectColorFunction SpawnColorStrategyArray::GetColorFunction()
 {
     return [this]([[maybe_unused]] const VerletObject& object)
     {
@@ -15,5 +15,4 @@ namespace verlet
     };
 }
 
-void SpawnColorStrategyArray::DrawGUI() {}
 }  // namespace verlet

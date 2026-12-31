@@ -9,11 +9,7 @@ class SpawnColorStrategyArray : public SpawnColorStrategy
 public:
     using SpawnColorStrategy::SpawnColorStrategy;
     [[nodiscard]] ObjectColorFunction GetColorFunction() override;
-    [[nodiscard]] const refl::Type& GetType() const override
-    {
-        return *refl::GetTypeInfo<SpawnColorStrategyArray>();
-    }
-    void DrawGUI() override;
+    [[nodiscard]] const refl::Type& GetType() const override { return *refl::GetTypeInfo<SpawnColorStrategyArray>(); }
 
     std::vector<edt::Vec3u8> colors;
     size_t index = 0;

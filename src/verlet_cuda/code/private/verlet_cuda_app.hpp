@@ -3,16 +3,14 @@
 #include <fmt/chrono.h>
 
 #include <chrono>
+#include <cstdint>
 #include <edt/math/float_range.hpp>
 #include <edt/math/math.hpp>
 
 #include "cuda_util.hpp"
-#include "imgui.h"
 #include "kernels.hpp"
 #include "klvk/application.hpp"
 #include "klvk/camera/camera_2d.hpp"
-#include "klvk/events/event_manager.hpp"
-#include "klvk/events/mouse_events.hpp"
 #include "klvk/vulkan/descriptor_sets.hpp"
 #include "klvk/vulkan/pipeline_layout.hpp"
 #include "klvk/vulkan/texture.hpp"
@@ -37,7 +35,6 @@ public:
     void CreateCircleMaskTexture();
     void CreatePipeline();
     void UpdateCamera();
-    void OnMouseScroll(const klvk::events::OnMouseScroll& event);
     [[nodiscard]] Vec2f GetMousePositionInWorldCoordinates() const;
     void Tick() override;
     void PostTick() override;
@@ -75,7 +72,6 @@ private:
     double measured_fps_ = 0.;
     cudaStream_t cuda_stream_{};
 
-    klvk::events::EventSubscription event_subscription_;
     std::unique_ptr<SpawnColorStrategy> spawn_color_strategy_;
 
     float zoom_power_ = 0.f;
@@ -106,6 +102,7 @@ private:
     std::vector<Vec2f> pending_previous_positions_;
     std::vector<VerletAppearance> pending_appearances_;
     std::vector<std::unique_ptr<Emitter>> emitters_;
+    std::uint64_t next_emitter_id_ = 1;
 
     size_t reserved_objects_count_ = 0;
     size_t used_objects_count_ = 0;

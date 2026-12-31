@@ -181,26 +181,15 @@ add_subdirectory(${YAE_vulkan_hpp_sunday_SOURCES} yae_modules/Sunday111/Vulkan-H
 set(YAE_vma_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0)
 add_subdirectory(${YAE_vma_SOURCES} yae_modules/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0 SYSTEM)
 
-# https://github.com/ocornut/imgui v1.92.9
-set(YAE_imgui_sources_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/ocornut/imgui/v1.92.9)
+set(YAE_kiki_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/kiki)
+add_subdirectory(${YAE_kiki_SOURCES} yae_modules/Sunday111/klvk/main/kiki SYSTEM)
+
 # https://github.com/glfw/glfw master
 set(YAE_glfw_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/glfw/glfw/master)
 option(GLFW_BUILD_EXAMPLES "" OFF)
 option(GLFW_BUILD_TESTS "" OFF)
 option(GLFW_BUILD_DOCS "" OFF)
 add_subdirectory(${YAE_glfw_SOURCES} yae_modules/glfw/glfw/master SYSTEM)
-
-# https://github.com/freetype/freetype VER-2-14-3
-set(YAE_freetype_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/freetype/freetype/VER-2-14-3)
-option(FT_DISABLE_HARFBUZZ "" ON)
-option(FT_DISABLE_BROTLI "" ON)
-option(FT_DISABLE_PNG "" ON)
-option(FT_DISABLE_BZIP2 "" ON)
-option(FT_DISABLE_ZLIB "" ON)
-add_subdirectory(${YAE_freetype_SOURCES} yae_modules/freetype/freetype/VER-2-14-3 SYSTEM)
-
-set(YAE_imgui_vulkan_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/imgui_vulkan)
-add_subdirectory(${YAE_imgui_vulkan_SOURCES} yae_modules/Sunday111/klvk/main/imgui_vulkan SYSTEM)
 
 # https://github.com/gabime/spdlog v1.17.0
 set(YAE_spdlog_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/gabime/spdlog/v1.17.0)
@@ -211,6 +200,15 @@ add_subdirectory(${YAE_spdlog_SOURCES} yae_modules/gabime/spdlog/v1.17.0 SYSTEM)
 
 # binary dependency slang (linux-x86_64)
 find_package(slang CONFIG REQUIRED PATHS ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/yae-slang/v2026.14/.prebuilt/linux-x86_64 NO_DEFAULT_PATH)
+
+# https://github.com/freetype/freetype VER-2-14-3
+set(YAE_freetype_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/freetype/freetype/VER-2-14-3)
+option(FT_DISABLE_HARFBUZZ "" ON)
+option(FT_DISABLE_BROTLI "" ON)
+option(FT_DISABLE_PNG "" ON)
+option(FT_DISABLE_BZIP2 "" ON)
+option(FT_DISABLE_ZLIB "" ON)
+add_subdirectory(${YAE_freetype_SOURCES} yae_modules/freetype/freetype/VER-2-14-3 SYSTEM)
 
 set(YAE_klvk_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/klvk)
 add_subdirectory(${YAE_klvk_SOURCES} yae_modules/Sunday111/klvk/main/klvk SYSTEM)
@@ -250,6 +248,12 @@ add_subdirectory(${YAE_yae_example_tests_SOURCES} yae_modules/Sunday111/yae-supp
 set(YAE_yae_example_tests_main_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/yae-support/main/modules/examples/yae_example_tests_main)
 add_subdirectory(${YAE_yae_example_tests_main_SOURCES} yae_modules/Sunday111/yae-support/main/modules/examples/yae_example_tests_main SYSTEM)
 
+set(YAE_kiki_benchmark_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/benchmarks/kiki)
+add_subdirectory(${YAE_kiki_benchmark_SOURCES} yae_modules/Sunday111/klvk/main/benchmarks/kiki SYSTEM)
+
+set(YAE_kiki_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/kiki)
+add_subdirectory(${YAE_kiki_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/kiki SYSTEM)
+
 set(YAE_klvk_application_frame_pacing_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/application_frame_pacing)
 add_subdirectory(${YAE_klvk_application_frame_pacing_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/application_frame_pacing SYSTEM)
 
@@ -285,6 +289,9 @@ add_subdirectory(${YAE_klvk_geometry_shader_example_SOURCES} yae_modules/Sunday1
 
 set(YAE_klvk_image_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/image)
 add_subdirectory(${YAE_klvk_image_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/image SYSTEM)
+
+set(YAE_klvk_kiki_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/kiki)
+add_subdirectory(${YAE_klvk_kiki_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/kiki SYSTEM)
 
 set(YAE_klvk_minimal_cube_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_cube)
 add_subdirectory(${YAE_klvk_minimal_cube_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/minimal_cube SYSTEM)
@@ -340,9 +347,6 @@ add_subdirectory(${YAE_klvk_two_textures_example_SOURCES} yae_modules/Sunday111/
 set(YAE_klvk_vulkan_hpp_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/vulkan_hpp)
 add_subdirectory(${YAE_klvk_vulkan_hpp_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/vulkan_hpp SYSTEM)
 
-set(YAE_imgui_glfw_cmake_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/imgui_glfw_cmake/yae)
-add_subdirectory(${YAE_imgui_glfw_cmake_SOURCES} yae_modules/Sunday111/imgui_glfw_cmake/yae SYSTEM)
-
 set(YAE_refl_tests_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/refl/main/modules/refl_tests)
 add_subdirectory(${YAE_refl_tests_SOURCES} yae_modules/Sunday111/refl/main/modules/refl_tests SYSTEM)
 
@@ -370,8 +374,8 @@ endif()
 if(TARGET yae_reconcile_staging AND TARGET refl)
     add_dependencies(refl yae_reconcile_staging)
 endif()
-if(TARGET yae_reconcile_staging AND TARGET imgui_vulkan)
-    add_dependencies(imgui_vulkan yae_reconcile_staging)
+if(TARGET yae_reconcile_staging AND TARGET kiki)
+    add_dependencies(kiki yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk)
     add_dependencies(klvk yae_reconcile_staging)
@@ -399,6 +403,12 @@ if(TARGET yae_reconcile_staging AND TARGET yae_example_tests)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET yae_example_tests_main)
     add_dependencies(yae_example_tests_main yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET kiki_benchmark)
+    add_dependencies(kiki_benchmark yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET kiki_test)
+    add_dependencies(kiki_test yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_application_frame_pacing_test)
     add_dependencies(klvk_application_frame_pacing_test yae_reconcile_staging)
@@ -435,6 +445,9 @@ if(TARGET yae_reconcile_staging AND TARGET klvk_geometry_shader_example)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_image_test)
     add_dependencies(klvk_image_test yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_kiki_example)
+    add_dependencies(klvk_kiki_example yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_minimal_cube_example)
     add_dependencies(klvk_minimal_cube_example yae_reconcile_staging)
@@ -489,9 +502,6 @@ if(TARGET yae_reconcile_staging AND TARGET klvk_two_textures_example)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_vulkan_hpp_test)
     add_dependencies(klvk_vulkan_hpp_test yae_reconcile_staging)
-endif()
-if(TARGET yae_reconcile_staging AND TARGET imgui_glfw_cmake)
-    add_dependencies(imgui_glfw_cmake yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET refl_tests)
     add_dependencies(refl_tests yae_reconcile_staging)

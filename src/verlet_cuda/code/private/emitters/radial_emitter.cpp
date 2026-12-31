@@ -1,14 +1,12 @@
 #include "radial_emitter.hpp"
 
-#include <imgui.h>
-
 #include <algorithm>
 #include <cmath>
+#include <kiki/ui.hpp>
 
 #include "coloring/spawn_color/spawn_color_strategy.hpp"
 #include "constants.hpp"
 #include "edt/math/math.hpp"
-#include "klvk/ui/imgui_helpers.hpp"
 #include "verlet_cuda_app.hpp"
 
 namespace verlet
@@ -78,62 +76,19 @@ void RadialEmitter::Tick(VerletCudaApp& app)
     state.phase_degrees = NormalizeDegrees(state.phase_degrees + config.rotation_speed);
 }
 
-void RadialEmitter::GUI()
+void RadialEmitter::GUI(kiki::Context& ui)
 {
-    ImGui::PushID(this);
-    if (ImGui::CollapsingHeader("Radial"))
-    {
-        DeleteButton();
-        ImGui::SameLine();
-        CloneButton();
-        EnabledCheckbox();
-
-        bool changed = false;
-
-        changed |= klvk::ImGuiHelper::FiniteDragFloat2("Position", config.position, 1.f, 0.f, 0.f, "%.1f");
-
-        if (klvk::ImGuiHelper::FiniteSliderFloat("Phase", config.phase_degrees, -180.f, 180.f, "%.0f deg"))
-        {
-            config.phase_degrees = NormalizeDegrees(config.phase_degrees);
-            changed = true;
-        }
-
-        changed |= klvk::ImGuiHelper::FiniteSliderFloat(
-            "Sector",
-            config.sector_degrees,
-            0.f,
-            360.f,
-            "%.0f deg",
-            ImGuiSliderFlags_AlwaysClamp);
-
-        const float max_radius = constants::kWorldRange.Extent().Max();
-        changed |= klvk::ImGuiHelper::FiniteDragFloat(
-            "Radius",
-            config.radius,
-            1.f,
-            0.f,
-            max_radius,
-            "%.1f world units",
-            ImGuiSliderFlags_AlwaysClamp);
-
-        changed |= klvk::ImGuiHelper::FiniteDragFloat(
-            "Speed",
-            config.speed_factor,
-            0.5f,
-            -kMaxSpeed,
-            kMaxSpeed,
-            "%.1f world units/s",
-            ImGuiSliderFlags_AlwaysClamp);
-
-        if (klvk::ImGuiHelper::FiniteDragFloat("Rotation", config.rotation_speed, 0.1f, -10.f, 10.f, "%.1f deg/tick"))
-        {
-            config.rotation_speed = NormalizeDegrees(config.rotation_speed);
-            changed = true;
-        }
-
-        if (changed) state = {.phase_degrees = NormalizeDegrees(config.phase_degrees)};
-    }
-    ImGui::PopID();
+    if (!ui.Header("Radial")) return;
+    DrawControls(ui);
+    bool changed = ui.Drag("Position X", config.position.x()).Apply(config.position.x());
+    changed |= ui.Drag("Position Y", config.position.y()).Apply(config.position.y());
+    changed |= ui.Slider("Phase (deg)", config.phase_degrees, -180.f, 180.f).Apply(config.phase_degrees);
+    changed |= ui.Slider("Sector (deg)", config.sector_degrees, 0.f, 360.f).Apply(config.sector_degrees);
+    const float max_radius = constants::kWorldRange.Extent().Max();
+    changed |= ui.Drag("Radius (units)", config.radius, 1., 0.f, max_radius).Apply(config.radius);
+    changed |= ui.Drag("Speed (units/s)", config.speed_factor, 0.5, -kMaxSpeed, kMaxSpeed).Apply(config.speed_factor);
+    changed |= ui.Drag("Rotation (deg/tick)", config.rotation_speed, 0.1, -10.f, 10.f).Apply(config.rotation_speed);
+    if (changed) state = {.phase_degrees = NormalizeDegrees(config.phase_degrees)};
 }
 
 void RadialEmitter::ResetRuntimeState()

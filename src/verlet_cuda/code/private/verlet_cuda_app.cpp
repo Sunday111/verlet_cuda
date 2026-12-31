@@ -2,15 +2,16 @@
 
 #include <chrono>
 #include <fstream>
+#include <iterator>
+#include <kiki/ui.hpp>
+#include <string_view>
+#include <utility>
 
 #include "coloring/spawn_color/spawn_color_strategy_rainbow.hpp"
 #include "constants.hpp"
 #include "emitters/burst_emitter.hpp"
 #include "emitters/radial_emitter.hpp"
-#include "imgui.h"
 #include "klvk/error_handling.hpp"
-#include "klvk/events/event_listener_method.hpp"
-#include "klvk/events/event_manager.hpp"
 #include "klvk/reflection/matrix_reflect.hpp"  // IWYU pragma: keep
 #include "klvk/texture/procedural_texture_generator.hpp"
 #include "klvk/vulkan/device_context.hpp"
@@ -20,7 +21,8 @@ namespace verlet
 {
 namespace
 {
-constexpr float kObjectCounterFontScale = 45.f / 13.f;
+constexpr Vec2f kDebugPosition{32.f, 32.f};
+constexpr Vec2f kDebugSize{640.f, 840.f};
 
 // The world-to-view matrix as three vec4 columns, matching the push constant block layout.
 struct PushConstants
@@ -42,16 +44,6 @@ struct VerletCudaApp::BurstBenchmark
     std::chrono::steady_clock::time_point previous_frame;
 };
 
-[[nodiscard]] static constexpr ImVec2 ToImVec(Vec2f v) noexcept
-{
-    return {v.x(), v.y()};
-}
-
-[[nodiscard]] static constexpr Vec2f FromImVec(ImVec2 v) noexcept
-{
-    return {v.x, v.y};
-}
-
 [[nodiscard]] inline auto MeasureTime(auto&& f)
 {
     using Clock = std::chrono::high_resolution_clock;
@@ -64,8 +56,6 @@ struct VerletCudaApp::BurstBenchmark
 
 VerletCudaApp::VerletCudaApp()
 {
-    event_subscription_ = GetEventManager().AddEventListener(
-        klvk::events::EventListenerMethodCallbacks<&VerletCudaApp::OnMouseScroll>::CreatePtr(this));
     spawn_color_strategy_ = std::make_unique<SpawnColorStrategyRainbow>(*this);
 }
 
@@ -88,7 +78,7 @@ void VerletCudaApp::Initialize()
     SetClearColor({});
     GetWindow().SetSize(1920, 1080);
     GetWindow().SetTitle("Cuda and Vulkan");
-    ImGui::GetStyle().FontScaleMain = 2.f;
+    GetUi().SetScale(2.f);
 
     CreateCircleMaskTexture();
     CreatePipeline();
@@ -348,13 +338,19 @@ void VerletCudaApp::SpawnPendingObjects()
 
 void VerletCudaApp::UpdateCamera()
 {
-    if (!ImGui::GetIO().WantCaptureKeyboard)
+    auto& ui = GetUi();
+    if (!ui.WantsMouse() && ui.Scroll().y() != 0.f)
+    {
+        zoom_power_ += ui.Scroll().y();
+        camera_.zoom = std::max(std::powf(1.1f, zoom_power_), std::numeric_limits<float>::lowest());
+    }
+    if (!ui.WantsKeyboard())
     {
         Vec2f offset{};
-        if (ImGui::IsKeyDown(ImGuiKey_W)) offset.y() += 1.f;
-        if (ImGui::IsKeyDown(ImGuiKey_S)) offset.y() -= 1.f;
-        if (ImGui::IsKeyDown(ImGuiKey_D)) offset.x() += 1.f;
-        if (ImGui::IsKeyDown(ImGuiKey_A)) offset.x() -= 1.f;
+        if (GetWindow().IsKeyPressed(klvk::Key::W)) offset.y() += 1.f;
+        if (GetWindow().IsKeyPressed(klvk::Key::S)) offset.y() -= 1.f;
+        if (GetWindow().IsKeyPressed(klvk::Key::D)) offset.x() += 1.f;
+        if (GetWindow().IsKeyPressed(klvk::Key::A)) offset.x() -= 1.f;
 
         camera_.eye += GetLastFrameDurationSeconds() * offset / camera_.zoom;
     }
@@ -363,22 +359,9 @@ void VerletCudaApp::UpdateCamera()
     render_transforms_.Update(camera_, viewport_, klvk::AspectRatioPolicy::ShrinkToFit);
 }
 
-void VerletCudaApp::OnMouseScroll(const klvk::events::OnMouseScroll& event)
-{
-    if (!ImGui::GetIO().WantCaptureMouse)
-    {
-        zoom_power_ += event.value.y();
-        camera_.zoom = std::max(std::powf(1.1f, zoom_power_), std::numeric_limits<float>::lowest());
-    }
-}
-
 Vec2f VerletCudaApp::GetMousePositionInWorldCoordinates() const
 {
-    const ImGuiIO& io = ImGui::GetIO();
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    const Vec2f framebuffer_scale{io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y};
-    const Vec2f viewport_position{viewport->Pos.x, viewport->Pos.y};
-    Vec2f screen_position = (FromImVec(ImGui::GetMousePos()) - viewport_position) * framebuffer_scale;
+    Vec2f screen_position = GetWindow().GetCursorPos();
     screen_position.y() = GetWindow().GetSize2f().y() - screen_position.y();
     return edt::Math::TransformPos(render_transforms_.screen_to_world, screen_position);
 }
@@ -540,61 +523,52 @@ void VerletCudaApp::Tick()
             CheckResult(cudaStreamSynchronize(cuda_stream_));
         });
 
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    constexpr ImVec2 kDebugWindowSize{640.0f, 840.0f};
-    ImGui::SetNextWindowSize(kDebugWindowSize, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowPos(ImVec2{viewport->WorkPos.x + 32.0f, viewport->WorkPos.y + 32.0f}, ImGuiCond_FirstUseEver);
-
-    if (ImGui::Begin("Debug"))
+    auto& ui = GetUi();
+    fmt::memory_buffer buffer;
+    auto format = [&]<typename... Args>(fmt::format_string<Args...> pattern, Args&&... args) -> std::string_view
     {
-        if (ImGui::CollapsingHeader("Perf"))
+        buffer.clear();
+        fmt::format_to(std::back_inserter(buffer), pattern, std::forward<Args>(args)...);
+        return {buffer.data(), buffer.size()};
+    };
+    if (ui.BeginWindow("Debug", {.position = kDebugPosition, .size = kDebugSize}))
+    {
+        if (ui.Header("Perf"))
         {
-            std::string txt = fmt::format("{}", sim_time);
-            ImGui::Text("%s", txt.data());  // NOLINT
+            ui.Text(format("{}", sim_time));
             if (measured_fps_ > 0.)
-                ImGui::Text("Measured FPS: %.1f", measured_fps_);  // NOLINT
+                ui.Text(format("Measured FPS: {:.1f}", measured_fps_));
             else
-                ImGui::TextUnformatted("Measured FPS: sampling");
-            ImGui::Text("Clock FPS: %.1f", static_cast<double>(GetFramerate()));  // NOLINT
+                ui.Text("Measured FPS: sampling");
+            ui.Text(format("Clock FPS: {:.1f}", GetFramerate()));
         }
-
-        if (ImGui::CollapsingHeader("Emitters"))
+        if (ui.Header("Emitters"))
         {
-            ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.58f);
             for (auto& emitter : emitters_)
             {
-                emitter->GUI();
-            }
-            ImGui::PopItemWidth();
-
-            if (ImGui::Button("New Radial"))
-            {
-                emitters_.push_back(std::make_unique<RadialEmitter>());
+                if (!emitter->ui_id) emitter->ui_id = next_emitter_id_++;
+                ui.PushId(emitter->ui_id);
+                emitter->GUI(ui);
+                ui.PopId();
             }
 
-            ImGui::SameLine();
-            if (ImGui::Button("New Burst")) emitters_.push_back(std::make_unique<BurstEmitter>());
+            if (ui.Button("New Radial")) emitters_.push_back(std::make_unique<RadialEmitter>());
+            ui.SameLine();
+            if (ui.Button("New Burst")) emitters_.push_back(std::make_unique<BurstEmitter>());
 
-            if (ImGui::Button("Enable All"))
+            if (ui.Button("Enable All"))
             {
-                for (auto& emitter : emitters_)
-                {
-                    emitter->enabled = true;
-                }
+                for (auto& emitter : emitters_) emitter->enabled = true;
             }
-
-            ImGui::SameLine();
-
-            if (ImGui::Button("Disable All"))
+            ui.SameLine();
+            if (ui.Button("Disable All"))
             {
-                for (auto& emitter : emitters_)
-                {
-                    emitter->enabled = false;
-                }
+                for (auto& emitter : emitters_) emitter->enabled = false;
             }
         }
+        if (ui.Header("Spawn colour")) spawn_color_strategy_->DrawGUI(ui);
     }
-    ImGui::End();
+    ui.EndWindow();
 
     // Tick emitters
     {
@@ -619,7 +593,7 @@ void VerletCudaApp::Tick()
 
     DrawObjects();
 
-    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::GetIO().WantCaptureMouse)
+    if (ui.MouseClicked(kiki::ButtonId::Left) && !ui.WantsMouse())
     {
         const auto mouse_position = GetMousePositionInWorldCoordinates();
         AddObject(
@@ -628,43 +602,24 @@ void VerletCudaApp::Tick()
             {.color = {1, 0, 0, 1}, .scale = Vec2f{} + constants::kObjectRadius});
     }
 
+    const float available = ui.Size().x() - kDebugSize.x() - 3.f * kDebugPosition.x() - 24.f * ui.Scale();
+    const float max_width = ui.Measure(format("Objects count: {}", GetMaxObjectsCount())).x();
+    const float counter_scale = std::clamp(std::floor(available / std::max(max_width, 1.f) * 4.f) / 4.f, 1.f, 2.75f);
+    ui.PushFontScale(counter_scale);
+    const auto text = format("Objects count: {}", used_objects_count_);
+    const Vec2f size{ui.Measure(text).x() + 24.f * ui.Scale(), ui.LineHeight() + 12.f * ui.Scale()};
+    if (ui.BeginWindow(
+            "Counter",
+            {.position = {std::max(0.f, ui.Size().x() - size.x() - 32.f), 32.f},
+             .size = size,
+             .fixed = true,
+             .title = false,
+             .save = false}))
     {
-        const Vec2f window_padding{10, 10};
-
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * kObjectCounterFontScale);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ToImVec(window_padding));
-
-        auto text = fmt::format("Objects count: {}", used_objects_count_);
-        char* text_begin = text.data();
-        char* text_end = std::next(text_begin, static_cast<int>(text.size()));
-        const Vec2f text_size = FromImVec(ImGui::CalcTextSize(text_begin, text_end));
-        const Vec2f text_window_size = text_size + 2 * window_padding;
-        const ImVec2 counter_margin{32.0f, 32.0f};
-
-        constexpr int flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                              ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
-                              ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
-                              ImGuiWindowFlags_AlwaysAutoResize;
-
-        ImGui::SetNextWindowPos(
-            ImVec2{
-                viewport->WorkPos.x + viewport->WorkSize.x - counter_margin.x,
-                viewport->WorkPos.y + counter_margin.y,
-            },
-            ImGuiCond_Always,
-            ImVec2{1.0f, 0.0f});
-        ImGui::SetNextWindowSize(ToImVec(text_window_size));
-
-        if (ImGui::Begin("Counter", nullptr, flags))
-        {
-            ImGui::TextUnformatted(text_begin, text_end);  // NOLINT
-            ImGui::End();
-        }
-
-        ImGui::PopStyleVar(2);
-        ImGui::PopFont();
+        ui.Text(text);
     }
+    ui.EndWindow();
+    ui.PopFontScale();
 }
 
 }  // namespace verlet
