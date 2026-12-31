@@ -7,7 +7,7 @@ import subprocess
 import unittest
 
 
-EXECUTABLE = Path(__file__).resolve().parents[1] / "build/bin/verlet_cuda"
+EXECUTABLE = Path(__file__).resolve().parents[2] / "build/bin/verlet_cuda"
 
 
 def probe(*arguments, **environment):
