@@ -3,8 +3,8 @@
 #include <cuda_runtime.h>
 #include <fmt/core.h>
 
-#include <cassert>
 #include <cpptrace/cpptrace.hpp>
+#include <cstdio>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -25,7 +25,12 @@ class Graphics;
 
 namespace verlet
 {
-using CudaDeleter = decltype([](auto* p) { cudaFree(p); });
+inline void CheckCleanup(cudaError_t result, const char* operation) noexcept
+{
+    if (result != cudaSuccess) std::fprintf(stderr, "%s: %s\n", operation, cudaGetErrorString(result));
+}
+
+using CudaDeleter = decltype([](auto* p) noexcept { CheckCleanup(cudaFree(p), "Free CUDA allocation"); });
 
 template <typename T>
 using CudaPtr = std::unique_ptr<T, CudaDeleter>;

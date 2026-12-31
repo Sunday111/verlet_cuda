@@ -3,6 +3,7 @@ enable_language(CUDA)
 include(set_compiler_options)
 include(yae_debug_info_compression)
 set(module_source_files
+    ${CMAKE_CURRENT_SOURCE_DIR}/code/private/burst_settings.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/coloring/object_color_function.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/coloring/spawn_color/spawn_color_strategy.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/coloring/spawn_color/spawn_color_strategy_array.cpp
@@ -23,6 +24,7 @@ set(module_source_files
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/kernels.cu
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/kernels.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/code/private/particle_capacity.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/verlet_cuda_app.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/verlet_cuda_app.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/private/verlet_object.hpp)

@@ -38,10 +38,12 @@ public:
     [[nodiscard]] Vec2f GetMousePositionInWorldCoordinates() const;
     void Tick() override;
     void PostTick() override;
+    void ReservePendingObjects(size_t additional);
     void AddObject(const VerletObject& object, Vec2f previous_position, const VerletAppearance& appearance)
     {
         if (GetRemainingObjectCapacity() != 0)
         {
+            if (pending_objects_.size() == pending_capacity_) ReservePendingObjects(1);
             pending_objects_.push_back(object);
             pending_previous_positions_.push_back(previous_position);
             pending_appearances_.push_back(appearance);
@@ -59,8 +61,6 @@ public:
 
 private:
     void SpawnPendingObjects();
-    // Grows particle storage when needed and returns a device view of the objects.
-    std::span<VerletObject> ReserveAndGetDevicePtr(size_t required_size);
     void DrawObjects();
 
 private:
@@ -79,31 +79,50 @@ private:
     klvk::Viewport viewport_{};
     klvk::RenderTransforms2d render_transforms_{};
 
-    std::array<CudaVkBuffer, kFramesInFlight> render_objects_buffers_;
+    struct ParticleStorage
+    {
+        size_t capacity = 0;
+        CudaPtr<VerletObject> objects;
+        CudaPtr<Vec2f> previous_positions;
+        std::array<CudaVkBuffer, kFramesInFlight> snapshots;
+        CudaVkBuffer appearances;
+
+        void Allocate(size_t count, cudaStream_t stream, klvk::DeviceContext& device);
+    };
+
+    struct CollisionStorage
+    {
+        CudaPtr<Vec2f> positions;
+        CudaPtr<uint32_t> links;
+        CudaPtr<uint32_t> original_indices;
+        CudaPtr<CollisionCacheMetadata> metadata;
+        CudaPtr<Vec2f> previous_positions;
+
+        void Allocate(size_t count, cudaStream_t stream);
+        [[nodiscard]] CollisionCache View() const
+        {
+            return {positions.get(), links.get(), original_indices.get(), metadata.get(), previous_positions.get()};
+        }
+    };
+
+    ParticleStorage particles_;
+    CollisionStorage collisions_;
     size_t render_snapshot_index_ = 0;
-    CudaVkBuffer appearances_buffer_;
 
     std::unique_ptr<klvk::rhi::Graphics> graphics_;
     klvk::rhi::Texture texture_;
     klvk::rhi::Pipeline pipeline_;
 
     CudaPtr<GridCell> grid_cells_;
-    CudaPtr<Vec2f> previous_positions_;
-    CudaPtr<VerletObject> simulation_objects_;
-    CudaPtr<Vec2f> collision_positions_;
-    CudaPtr<uint32_t> collision_links_;
-    CudaPtr<uint32_t> collision_original_indices_;
-    CudaPtr<CollisionCacheMetadata> collision_metadata_;
-    CudaPtr<Vec2f> collision_previous_positions_;
     size_t collision_cache_frame_ = 0;
 
+    size_t pending_capacity_ = 0;
     std::vector<VerletObject> pending_objects_;
     std::vector<Vec2f> pending_previous_positions_;
     std::vector<VerletAppearance> pending_appearances_;
     std::vector<std::unique_ptr<Emitter>> emitters_;
     std::uint64_t next_emitter_id_ = 1;
 
-    size_t reserved_objects_count_ = 0;
     size_t used_objects_count_ = 0;
 };
 }  // namespace verlet
