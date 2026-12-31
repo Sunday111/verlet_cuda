@@ -107,9 +107,6 @@ add_subdirectory(${YAE_ass_SOURCES} yae_modules/Sunday111/ass/main/modules/ass S
 set(YAE_clip_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/clip/main/modules/clip)
 add_subdirectory(${YAE_clip_SOURCES} yae_modules/Sunday111/clip/main/modules/clip SYSTEM)
 
-set(YAE_refl_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/refl/main/modules/refl)
-add_subdirectory(${YAE_refl_SOURCES} yae_modules/Sunday111/refl/main/modules/refl SYSTEM)
-
 # https://github.com/madler/zlib v1.3.2
 set(YAE_zlib_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/madler/zlib/v1.3.2)
 option(ZLIB_BUILD_SHARED "" OFF)
@@ -119,6 +116,12 @@ option(ZLIB_INSTALL "" OFF)
 add_subdirectory(${YAE_zlib_SOURCES} yae_modules/madler/zlib/v1.3.2 SYSTEM)
 
 include(${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/dependencies/zlib_target.cmake)
+set(YAE_klvk_image_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/image)
+add_subdirectory(${YAE_klvk_image_SOURCES} yae_modules/Sunday111/klvk/main/image SYSTEM)
+
+set(YAE_refl_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/refl/main/modules/refl)
+add_subdirectory(${YAE_refl_SOURCES} yae_modules/Sunday111/refl/main/modules/refl SYSTEM)
+
 # https://github.com/facebook/zstd v1.5.7
 set(YAE_zstd_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/facebook/zstd/v1.5.7)
 option(ZSTD_BUILD_PROGRAMS "" OFF)
@@ -209,11 +212,6 @@ add_subdirectory(${YAE_spdlog_SOURCES} yae_modules/gabime/spdlog/v1.17.0 SYSTEM)
 # binary dependency slang (linux-x86_64)
 find_package(slang CONFIG REQUIRED PATHS ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/yae-slang/v2026.14/.prebuilt/linux-x86_64 NO_DEFAULT_PATH)
 
-# https://github.com/nothings/stb master
-set(YAE_stb_sources_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/nothings/stb/master)
-set(YAE_stb_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/stb)
-add_subdirectory(${YAE_stb_SOURCES} yae_modules/Sunday111/klvk/main/stb SYSTEM)
-
 set(YAE_klvk_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/klvk)
 add_subdirectory(${YAE_klvk_SOURCES} yae_modules/Sunday111/klvk/main/klvk SYSTEM)
 
@@ -284,6 +282,9 @@ add_subdirectory(${YAE_klvk_fractal_example_SOURCES} yae_modules/Sunday111/klvk/
 
 set(YAE_klvk_geometry_shader_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/geometry_shader)
 add_subdirectory(${YAE_klvk_geometry_shader_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/geometry_shader SYSTEM)
+
+set(YAE_klvk_image_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/image)
+add_subdirectory(${YAE_klvk_image_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/image SYSTEM)
 
 set(YAE_klvk_minimal_cube_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_cube)
 add_subdirectory(${YAE_klvk_minimal_cube_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/minimal_cube SYSTEM)
@@ -363,14 +364,14 @@ endif()
 if(TARGET yae_reconcile_staging AND TARGET clip)
     add_dependencies(clip yae_reconcile_staging)
 endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_image)
+    add_dependencies(klvk_image yae_reconcile_staging)
+endif()
 if(TARGET yae_reconcile_staging AND TARGET refl)
     add_dependencies(refl yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET imgui_vulkan)
     add_dependencies(imgui_vulkan yae_reconcile_staging)
-endif()
-if(TARGET yae_reconcile_staging AND TARGET stb)
-    add_dependencies(stb yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk)
     add_dependencies(klvk yae_reconcile_staging)
@@ -431,6 +432,9 @@ if(TARGET yae_reconcile_staging AND TARGET klvk_fractal_example)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_geometry_shader_example)
     add_dependencies(klvk_geometry_shader_example yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_image_test)
+    add_dependencies(klvk_image_test yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_minimal_cube_example)
     add_dependencies(klvk_minimal_cube_example yae_reconcile_staging)
