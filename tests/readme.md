@@ -219,3 +219,19 @@ clang++ -O2 -std=c++23 -DVERLET_WORLD_WIDTH=3840 -DVERLET_WORLD_HEIGHT=2160 \
   tests/burst_layout.cpp -o /tmp/burst-layout-test
 /tmp/burst-layout-test
 ```
+
+# Particle storage and burst settings
+
+The CPU regression checks bounded growth, exact burst allocation, collision cache activation within reserved
+space, and rejection of invalid counts, intervals and motion parameters. Run from the project root.
+
+```sh
+out=$(mktemp -d)
+clang++ -O2 -std=c++23 -I src/verlet_cuda/code/private \
+  -I "$YAE_CLONED_REPOSITORIES_DIR/Sunday111/edt/main/modules/edt/code/public" \
+  -I "$YAE_CLONED_REPOSITORIES_DIR/nlohmann/json/develop/include" \
+  tests/particle_capacity.cpp -o "$out/particle-capacity"
+"$out/particle-capacity"
+```
+
+Run `python3 tests/test_burst_benchmark.py` to check report validation without a GPU. The wrapper stages the entire batch before replacing reports, replay configurations and offscreen captures. Logs always describe the latest attempt.

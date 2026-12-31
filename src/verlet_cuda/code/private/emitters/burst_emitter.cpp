@@ -20,6 +20,7 @@ void BurstEmitter::Tick(VerletCudaApp& app)
         enabled = false;
         return;
     }
+    app.ReservePendingObjects(count);
     const auto centre = BurstLayout::Centre(positions);
     auto color = app.GetSpawnColorStrategy().GetColorFunction();
     for (const auto& position : positions)

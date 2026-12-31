@@ -110,7 +110,7 @@ CudaVkBuffer::CudaVkBuffer(klvk::DeviceContext& context, size_t bytes) : context
     const auto destroy_external_memory = edt::OnScopeLeave(
         [&]
         {
-            if (external_memory) cudaDestroyExternalMemory(external_memory);
+            if (external_memory) CheckCleanup(cudaDestroyExternalMemory(external_memory), "Release imported memory");
         });
 
     cudaExternalMemoryBufferDesc buffer_desc{};
@@ -122,7 +122,7 @@ CudaVkBuffer::CudaVkBuffer(klvk::DeviceContext& context, size_t bytes) : context
     const auto free_device_ptr = edt::OnScopeLeave(
         [&]
         {
-            if (device_ptr) cudaFree(device_ptr);
+            if (device_ptr) CheckCleanup(cudaFree(device_ptr), "Release mapped buffer");
         });
 
     buffer_ = buffer.release();
@@ -163,8 +163,8 @@ CudaVkBuffer::~CudaVkBuffer()
 
 void CudaVkBuffer::Destroy() noexcept
 {
-    if (device_ptr_) cudaFree(device_ptr_);
-    if (external_memory_) cudaDestroyExternalMemory(external_memory_);
+    if (device_ptr_) CheckCleanup(cudaFree(device_ptr_), "Release mapped buffer");
+    if (external_memory_) CheckCleanup(cudaDestroyExternalMemory(external_memory_), "Release imported memory");
     if (context_)
     {
         const vk::Device device = context_->GetDevice();

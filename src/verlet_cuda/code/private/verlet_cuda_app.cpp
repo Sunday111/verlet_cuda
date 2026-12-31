@@ -8,6 +8,7 @@
 #include <string_view>
 #include <utility>
 
+#include "burst_settings.hpp"
 #include "coloring/spawn_color/spawn_color_strategy_rainbow.hpp"
 #include "constants.hpp"
 #include "emitters/burst_emitter.hpp"
@@ -17,6 +18,7 @@
 #include "klvk/rhi/vulkan.hpp"
 #include "klvk/texture/procedural_texture_generator.hpp"
 #include "klvk/vulkan/device_context.hpp"
+#include "particle_capacity.hpp"
 
 namespace verlet
 {
@@ -36,8 +38,8 @@ struct PushConstants
 struct VerletCudaApp::BurstBenchmark
 {
     size_t frame = 0;
-    size_t warmup = 120;
-    size_t samples = 300;
+    size_t warmup;
+    size_t samples;
     std::chrono::steady_clock::time_point start;
     std::ofstream output;
     std::ofstream frame_output;
@@ -65,8 +67,8 @@ VerletCudaApp::~VerletCudaApp()
     if (cuda_stream_)
     {
         Vulkan().GetDeviceContext().WaitIdleNoexcept();
-        cudaStreamSynchronize(cuda_stream_);
-        cudaStreamDestroy(cuda_stream_);
+        CheckCleanup(cudaStreamSynchronize(cuda_stream_), "Drain CUDA stream");
+        CheckCleanup(cudaStreamDestroy(cuda_stream_), "Destroy CUDA stream");
     }
 }
 
@@ -108,7 +110,7 @@ void VerletCudaApp::Initialize()
 
     grid_cells_ = MakeCudaArray<GridCell>(constants::kGridNumCells, cuda_stream_);
     CudaMemset(std::span{grid_cells_.get(), constants::kGridNumCells}, 0, cuda_stream_);
-    cudaStreamSynchronize(cuda_stream_);
+    CheckResult(cudaStreamSynchronize(cuda_stream_), "Initialise collision grid");
 
     do  // NOLINT
     {
@@ -118,38 +120,29 @@ void VerletCudaApp::Initialize()
 
     if (const auto* application = GetRunApplicationConfig(); application && application->contains("burst_benchmark"))
     {
-        const auto& config = application->at("burst_benchmark");
-        max_objects_count_ = config.at("particles").get<size_t>();
-        klvk::ErrorHandling::Ensure(
-            max_objects_count_ > 0 && max_objects_count_ <= constants::kMaxObjects,
-            "Benchmark population exceeds the configured capacity");
+        const auto settings = ParseBurstSettings(application->at("burst_benchmark"));
+        max_objects_count_ = settings.particles;
         burst_benchmark_ = std::make_unique<BurstBenchmark>();
         auto& benchmark = *burst_benchmark_;
-        benchmark.warmup = config.value("warmup", size_t{120});
-        benchmark.samples = config.value("samples", size_t{300});
-        klvk::ErrorHandling::Ensure(benchmark.warmup > 0 && benchmark.samples > 0, "Invalid benchmark interval");
-        benchmark.output.open(config.at("output").get<std::string>());
-        klvk::ErrorHandling::Ensure(benchmark.output.good(), "Cannot open benchmark output");
-        benchmark.frame_output.open(config.at("output").get<std::string>() + ".frames.csv");
-        klvk::ErrorHandling::Ensure(benchmark.frame_output.good(), "Cannot open frame timing output");
-        benchmark.frame_times.reserve(benchmark.samples);
+        benchmark.warmup = settings.warmup;
+        benchmark.samples = settings.samples;
+        benchmark.frame_times.reserve(settings.samples);
         SetTargetFramerate(std::nullopt);
         BurstEmitter emitter;
-        emitter.shuffle_storage = config.value("shuffle_storage", true);
-        emitter.packing = config.value("packing", true);
-        emitter.speed = config.value("speed", 80.f);
-        const auto motion = config.value("motion", std::string{"radial"});
-        klvk::ErrorHandling::Ensure(motion == "linear" || motion == "radial", "Invalid burst motion");
-        klvk::ErrorHandling::Ensure(
-            edt::Math::IsFinite(emitter.speed) && emitter.speed >= 0.f && emitter.speed <= 240.f,
-            "Invalid burst speed");
-        emitter.motion = motion == "linear" ? BurstMotion::Linear : BurstMotion::Radial;
+        emitter.shuffle_storage = settings.shuffle_storage;
+        emitter.packing = settings.packing;
+        emitter.speed = settings.speed;
+        emitter.motion = settings.motion;
         emitter.enabled = true;
         emitter.Tick(*this);
         SpawnPendingObjects();
         klvk::ErrorHandling::Ensure(
             used_objects_count_ == max_objects_count_,
             "The entire burst must fit in the world");
+        benchmark.output.open(settings.output);
+        klvk::ErrorHandling::Ensure(benchmark.output.good(), "Cannot open benchmark output");
+        benchmark.frame_output.open(settings.output + ".frames.csv");
+        klvk::ErrorHandling::Ensure(benchmark.frame_output.good(), "Cannot open frame timing output");
         fmt::print(
             "Burst benchmark: {} particles, world {} x {}, shuffle={}, packing={}, warmup={}, samples={}\n",
             used_objects_count_,
@@ -224,124 +217,112 @@ void VerletCudaApp::CreatePipeline()
     });
 }
 
-std::span<VerletObject> VerletCudaApp::ReserveAndGetDevicePtr(size_t required_size)
+void VerletCudaApp::ReservePendingObjects(size_t additional)
 {
-    if (required_size <= reserved_objects_count_)
-    {
-        return std::span{simulation_objects_.get(), reserved_objects_count_};
-    }
+    klvk::ErrorHandling::Ensure(additional <= GetRemainingObjectCapacity(), "Particle capacity exceeded");
+    const auto required = pending_objects_.size() + additional;
+    if (required <= pending_capacity_) return;
+    const auto capacity = NextCapacity(pending_capacity_, required, max_objects_count_ - used_objects_count_);
+    pending_previous_positions_.reserve(capacity);
+    pending_appearances_.reserve(capacity);
+    pending_objects_.reserve(capacity);
+    pending_capacity_ = capacity;
+}
 
-    constexpr size_t kCapacityGrowthStep = 5000;
-    const size_t new_capacity = kCapacityGrowthStep * ((required_size + kCapacityGrowthStep) / kCapacityGrowthStep);
-    auto new_simulation_objects = MakeCudaArray<VerletObject>(new_capacity, cuda_stream_);
-    auto new_previous_positions = MakeCudaArray<Vec2f>(new_capacity, cuda_stream_);
-    std::array<CudaVkBuffer, kFramesInFlight> new_buffers;
-    for (auto& buffer : new_buffers)
-        buffer = CudaVkBuffer(Vulkan().GetDeviceContext(), sizeof(VerletObject) * new_capacity);
-    CudaVkBuffer new_appearances_buffer(Vulkan().GetDeviceContext(), sizeof(VerletAppearance) * new_capacity);
-    const std::span<VerletObject> new_device_objects{new_simulation_objects.get(), new_capacity};
-    const auto new_device_appearances = new_appearances_buffer.GetDeviceSpan<VerletAppearance>();
+void VerletCudaApp::ParticleStorage::Allocate(size_t count, cudaStream_t stream, klvk::DeviceContext& device)
+{
+    for (auto& buffer : snapshots) buffer = CudaVkBuffer(device, sizeof(VerletObject) * count);
+    appearances = CudaVkBuffer(device, sizeof(VerletAppearance) * count);
+    objects = MakeCudaArray<VerletObject>(count, stream);
+    previous_positions = MakeCudaArray<Vec2f>(count, stream);
+    capacity = count;
+}
 
-    if (used_objects_count_ != 0)
-    {
-        const std::span<VerletObject> prev_device_objects{simulation_objects_.get(), reserved_objects_count_};
-        const auto prev_device_appearances = appearances_buffer_.GetDeviceSpan<VerletAppearance>();
-        klvk::ErrorHandling::Ensure(
-            prev_device_appearances.size() == reserved_objects_count_,
-            "Unexpected size of appearance array. Expected: {}. Actual: {}",
-            reserved_objects_count_,
-            prev_device_appearances.size());
-        CudaMemcpy(
-            prev_device_objects.subspan(0, used_objects_count_),
-            new_device_objects.subspan(0, used_objects_count_),
-            cudaMemcpyDeviceToDevice,
-            cuda_stream_);
-        CudaMemcpy(
-            prev_device_appearances.subspan(0, used_objects_count_),
-            new_device_appearances.subspan(0, used_objects_count_),
-            cudaMemcpyDeviceToDevice,
-            cuda_stream_);
-        CudaMemcpy(
-            std::span{previous_positions_.get(), used_objects_count_},
-            std::span{new_previous_positions.get(), used_objects_count_},
-            cudaMemcpyDeviceToDevice,
-            cuda_stream_);
-        CheckResult(cudaStreamSynchronize(cuda_stream_));
-    }
-
-    if (new_capacity >= constants::kCollisionCacheMinObjects)
-    {
-        collision_previous_positions_ = MakeCudaArray<Vec2f>(new_capacity, cuda_stream_);
-        collision_positions_ = MakeCudaArray<Vec2f>(new_capacity, cuda_stream_);
-        collision_links_ = MakeCudaArray<uint32_t>(new_capacity, cuda_stream_);
-        collision_original_indices_ = MakeCudaArray<uint32_t>(new_capacity, cuda_stream_);
-        if (!collision_metadata_) collision_metadata_ = MakeCudaArray<CollisionCacheMetadata>(1, cuda_stream_);
-    }
-
-    simulation_objects_ = std::move(new_simulation_objects);
-    previous_positions_ = std::move(new_previous_positions);
-    render_objects_buffers_ = std::move(new_buffers);
-    appearances_buffer_ = std::move(new_appearances_buffer);
-
-    reserved_objects_count_ = new_capacity;
-    return new_device_objects;
+void VerletCudaApp::CollisionStorage::Allocate(size_t count, cudaStream_t stream)
+{
+    positions = MakeCudaArray<Vec2f>(count, stream);
+    previous_positions = MakeCudaArray<Vec2f>(count, stream);
+    links = MakeCudaArray<uint32_t>(count, stream);
+    original_indices = MakeCudaArray<uint32_t>(count, stream);
+    metadata = MakeCudaArray<CollisionCacheMetadata>(1, stream);
 }
 
 void VerletCudaApp::SpawnPendingObjects()
 {
-    if (pending_objects_.empty())
-    {
-        return;
-    }
-
-    Vulkan().GetDeviceContext().WaitIdle();
+    if (pending_objects_.empty()) return;
+    const auto count = used_objects_count_ + pending_objects_.size();
+    const auto plan = PlanReservation(particles_.capacity, count, max_objects_count_, bool(collisions_.metadata));
+    const bool grow = plan.capacity != particles_.capacity;
+    auto& device = Vulkan().GetDeviceContext();
+    device.WaitIdle();
     CheckResult(cudaStreamSynchronize(cuda_stream_));
 
-    if (collision_cache_frame_ != 0)
+    ParticleStorage replacement;
+    CollisionStorage new_cache;
+    auto& target = grow ? replacement : particles_;
+    try
     {
-        const CollisionCache cache{
-            collision_positions_.get(),
-            collision_links_.get(),
-            collision_original_indices_.get(),
-            collision_metadata_.get(),
-            collision_previous_positions_.get()};
-        CheckResult(
-            Kernels::RestorePositions(
-                cuda_stream_,
-                used_objects_count_,
-                simulation_objects_.get(),
-                previous_positions_.get(),
-                cache));
-        collision_cache_frame_ = 0;
+        if (grow) replacement.Allocate(plan.capacity, cuda_stream_, device);
+        if (plan.allocate_cache) new_cache.Allocate(plan.capacity, cuda_stream_);
+
+        const std::span objects{target.objects.get(), target.capacity};
+        const std::span previous{target.previous_positions.get(), target.capacity};
+        const auto appearances = target.appearances.GetDeviceSpan<VerletAppearance>();
+        if (collision_cache_frame_ != 0)
+        {
+            CheckResult(
+                Kernels::RestorePositions(
+                    cuda_stream_,
+                    used_objects_count_,
+                    objects.data(),
+                    previous.data(),
+                    collisions_.View()),
+                "Restore cached particles before spawning");
+        }
+        else if (grow && used_objects_count_)
+        {
+            CudaMemcpy(
+                std::span{particles_.objects.get(), used_objects_count_},
+                objects.first(used_objects_count_),
+                cudaMemcpyDeviceToDevice,
+                cuda_stream_);
+            CudaMemcpy(
+                std::span{particles_.previous_positions.get(), used_objects_count_},
+                previous.first(used_objects_count_),
+                cudaMemcpyDeviceToDevice,
+                cuda_stream_);
+        }
+        if (grow && used_objects_count_)
+            CudaMemcpy(
+                particles_.appearances.GetDeviceSpan<VerletAppearance>().first(used_objects_count_),
+                appearances.first(used_objects_count_),
+                cudaMemcpyDeviceToDevice,
+                cuda_stream_);
+
+        auto append = [&](auto& pending, auto destination)
+        {
+            CudaMemcpy(
+                std::span{pending},
+                destination.subspan(used_objects_count_, pending.size()),
+                cudaMemcpyHostToDevice,
+                cuda_stream_);
+        };
+        append(pending_objects_, objects);
+        append(pending_previous_positions_, previous);
+        append(pending_appearances_, appearances);
+        CheckResult(cudaStreamSynchronize(cuda_stream_), "Upload pending particles");
     }
-    const size_t new_count = used_objects_count_ + pending_objects_.size();
-    const std::span<VerletObject> device_objects = ReserveAndGetDevicePtr(new_count);
-    const auto device_appearances = appearances_buffer_.GetDeviceSpan<VerletAppearance>();
-    klvk::ErrorHandling::Ensure(
-        device_objects.size() == reserved_objects_count_ && device_appearances.size() == reserved_objects_count_,
-        "Unexpected size of device arrays. Expected: {}. Objects: {}. Appearances: {}",
-        reserved_objects_count_,
-        device_objects.size(),
-        device_appearances.size());
-    CudaMemcpy(
-        std::span{pending_objects_},
-        device_objects.subspan(used_objects_count_, pending_objects_.size()),
-        cudaMemcpyHostToDevice,
-        cuda_stream_);
-    CudaMemcpy(
-        std::span{pending_appearances_},
-        device_appearances.subspan(used_objects_count_, pending_appearances_.size()),
-        cudaMemcpyHostToDevice,
-        cuda_stream_);
+    catch (...)
+    {
+        // The queued copies may still reference the temporary CUDA and Vulkan buffers.
+        CheckCleanup(cudaStreamSynchronize(cuda_stream_), "Drain cancelled particle upload");
+        throw;
+    }
 
-    CudaMemcpy(
-        std::span{pending_previous_positions_},
-        std::span{previous_positions_.get() + used_objects_count_, pending_previous_positions_.size()},
-        cudaMemcpyHostToDevice,
-        cuda_stream_);
-    CheckResult(cudaStreamSynchronize(cuda_stream_));
-
-    used_objects_count_ = new_count;
+    if (grow) particles_ = std::move(replacement);
+    if (plan.allocate_cache) collisions_ = std::move(new_cache);
+    collision_cache_frame_ = 0;
+    used_objects_count_ = count;
     pending_objects_.clear();
     pending_previous_positions_.clear();
     pending_appearances_.clear();
@@ -383,8 +364,8 @@ void VerletCudaApp::DrawObjects()
 
     graphics_->SetPipeline(pipeline_);
     graphics_->SetTexture(0, texture_);
-    render_objects_buffers_.at(render_snapshot_index_).Bind(*graphics_, 0);
-    appearances_buffer_.Bind(*graphics_, 1);
+    particles_.snapshots.at(render_snapshot_index_).Bind(*graphics_, 0);
+    particles_.appearances.Bind(*graphics_, 1);
 
     // The shader constructs the mat3 from columns.
     PushConstants push_constants{};
@@ -429,15 +410,10 @@ void VerletCudaApp::Tick()
         {
             if (used_objects_count_ == 0) return;
 
-            const std::span<VerletObject> device_objects{simulation_objects_.get(), used_objects_count_};
+            const std::span<VerletObject> device_objects{particles_.objects.get(), used_objects_count_};
 
             const bool use_cache = used_objects_count_ >= constants::kCollisionCacheMinObjects;
-            const CollisionCache cache{
-                collision_positions_.get(),
-                collision_links_.get(),
-                collision_original_indices_.get(),
-                collision_metadata_.get(),
-                collision_previous_positions_.get()};
+            const auto cache = collisions_.View();
             for (size_t substep = 0; substep != constants::kNumSubSteps; ++substep)
             {
                 CheckResult(
@@ -461,7 +437,7 @@ void VerletCudaApp::Tick()
                             grid_cells_.get(),
                             use_cache ? cache.GetObjects() : device_objects.data(),
                             used_objects_count_,
-                            use_cache ? cache.previous_positions : previous_positions_.get(),
+                            use_cache ? cache.previous_positions : particles_.previous_positions.get(),
                             use_cache ? &cache.metadata->last_occupied_cell : nullptr),
                         "Integrate and populate grid");
                 }
@@ -471,7 +447,7 @@ void VerletCudaApp::Tick()
                             cuda_stream_,
                             grid_cells_.get(),
                             device_objects.data(),
-                            previous_positions_.get(),
+                            particles_.previous_positions.get(),
                             cache),
                         "CacheGrid launch");
                 for (size_t offset_y = 0; offset_y != 3; ++offset_y)
@@ -496,7 +472,7 @@ void VerletCudaApp::Tick()
                     cuda_stream_,
                     used_objects_count_,
                     use_cache ? cache.GetObjects() : device_objects.data(),
-                    use_cache ? cache.previous_positions : previous_positions_.get()),
+                    use_cache ? cache.previous_positions : particles_.previous_positions.get()),
                 "UpdatePositions launch");
 
             if (use_cache)
@@ -507,13 +483,13 @@ void VerletCudaApp::Tick()
                         cuda_stream_,
                         used_objects_count_,
                         device_objects.data(),
-                        collision_cache_frame_ == 0 ? previous_positions_.get() : nullptr,
+                        collision_cache_frame_ == 0 ? particles_.previous_positions.get() : nullptr,
                         cache),
                     "RestorePositions launch");
             }
             CudaMemcpy(
                 device_objects,
-                render_objects_buffers_.at(render_snapshot_index_)
+                particles_.snapshots.at(render_snapshot_index_)
                     .GetDeviceSpan<VerletObject>()
                     .first(used_objects_count_),
                 cudaMemcpyDeviceToDevice,
