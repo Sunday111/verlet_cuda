@@ -1,0 +1,125 @@
+{
+  "artifacts": {
+    "slang": {
+      "linux-x86_64": "b18292abd709e56eae1f26a52c5431a97e9f2225891d937064cb68edb92e19ca"
+    }
+  },
+  "repositories": {
+    "GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0": {
+      "commit": "3aa921224c154a0d2c43912bc88e1c42ce1f7607",
+      "ref": "v3.4.0",
+      "url": "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator"
+    },
+    "KhronosGroup/Vulkan-Headers/v1.4.360": {
+      "commit": "0b7f383797fa7be53ae28213e001ae60668ee511",
+      "ref": "v1.4.360",
+      "url": "https://github.com/KhronosGroup/Vulkan-Headers"
+    },
+    "Neargye/magic_enum/v0.9.8": {
+      "commit": "1384769c66bd16ec9bb1353f45fe8ec8ccc12dbd",
+      "ref": "v0.9.8",
+      "url": "https://github.com/Neargye/magic_enum"
+    },
+    "Sunday111/Vulkan-Hpp/cpptrace": {
+      "commit": "1e67b8f971724965a91d36c232e40d61f3b14408",
+      "ref": "cpptrace",
+      "url": "https://github.com/Sunday111/Vulkan-Hpp"
+    },
+    "Sunday111/ass/main": {
+      "commit": "c92bbaa7fb5edcf430f6d5d29f37fe02078cc1ab",
+      "ref": "main",
+      "url": "https://github.com/Sunday111/ass"
+    },
+    "Sunday111/clip/main": {
+      "commit": "94caadf500924063fd5be5087fa1f970270e3612",
+      "ref": "main",
+      "url": "https://github.com/Sunday111/clip"
+    },
+    "Sunday111/edt/main": {
+      "commit": "8e5f808a2672ccf1a40b06fa56f78d94ac881398",
+      "ref": "main",
+      "url": "https://github.com/Sunday111/edt"
+    },
+    "Sunday111/klvk/main": {
+      "commit": "2eca69185955979d7e07e4b7a4b7f122b112b7a4",
+      "ref": "main",
+      "url": "https://github.com/Sunday111/klvk"
+    },
+    "Sunday111/refl/main": {
+      "commit": "96dbdcc7baff3a6d786b72a9db5810a5e53aa9c6",
+      "ref": "main",
+      "url": "https://github.com/Sunday111/refl"
+    },
+    "Sunday111/yae-slang/v2026.14": {
+      "commit": "d360f01dc26ecbde5d5bd89931675d2282c3b633",
+      "ref": "v2026.14",
+      "url": "https://github.com/Sunday111/yae-slang"
+    },
+    "Sunday111/yae-support/main": {
+      "commit": "34a367a52ef8bf69cfa257d25b37198f16062145",
+      "ref": "main",
+      "url": "https://github.com/Sunday111/yae-support"
+    },
+    "davea42/libdwarf-code/v2.3.2": {
+      "commit": "af7b278c6aa2ae9daad94fb7f8bffdc0e9980993",
+      "ref": "v2.3.2",
+      "url": "https://github.com/davea42/libdwarf-code"
+    },
+    "facebook/zstd/v1.5.7": {
+      "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+      "ref": "v1.5.7",
+      "url": "https://github.com/facebook/zstd"
+    },
+    "fmtlib/fmt/12.2.0": {
+      "commit": "1be298e1bd68957e4cd352e1f676f00e07dcfb57",
+      "ref": "12.2.0",
+      "url": "https://github.com/fmtlib/fmt"
+    },
+    "freetype/freetype/VER-2-14-3": {
+      "commit": "0a0221a1347e2f1e07c395263540026e9a0aa7c7",
+      "ref": "VER-2-14-3",
+      "url": "https://github.com/freetype/freetype"
+    },
+    "gabime/spdlog/v1.17.0": {
+      "commit": "79524ddd08a4ec981b7fea76afd08ee05f83755d",
+      "ref": "v1.17.0",
+      "url": "https://github.com/gabime/spdlog"
+    },
+    "glfw/glfw/master": {
+      "commit": "92dcf4ce74f2e2554a98fea09be7c705c17daa5a",
+      "ref": "master",
+      "url": "https://github.com/glfw/glfw"
+    },
+    "google/benchmark/v1.9.5": {
+      "commit": "192ef10025eb2c4cdd392bc502f0c852196baa48",
+      "ref": "v1.9.5",
+      "url": "https://github.com/google/benchmark"
+    },
+    "google/googletest/v1.18.0": {
+      "commit": "063de7e9578f82b369302001269680b4b1553359",
+      "ref": "v1.18.0",
+      "url": "https://github.com/google/googletest"
+    },
+    "jeremy-rifkin/cpptrace/main": {
+      "commit": "91b6b78e408a8b1c0b7146c9034a03156c082da2",
+      "ref": "main",
+      "url": "https://github.com/jeremy-rifkin/cpptrace"
+    },
+    "madler/zlib/v1.3.2": {
+      "commit": "da607da739fa6047df13e66a2af6b8bec7c2a498",
+      "ref": "v1.3.2",
+      "url": "https://github.com/madler/zlib"
+    },
+    "martinus/unordered_dense/v4.9.2": {
+      "commit": "aa9af528227ab8eb84e40191b7b862715ecad8bb",
+      "ref": "v4.9.2",
+      "url": "https://github.com/martinus/unordered_dense"
+    },
+    "nlohmann/json/develop": {
+      "commit": "35705d79d878db5ca1a282ec0f8243a80010d24e",
+      "ref": "develop",
+      "url": "https://github.com/nlohmann/json"
+    }
+  },
+  "version": 1
+}
