@@ -7,6 +7,7 @@
 #include <cpptrace/cpptrace.hpp>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <span>
 
 #include "klvk/error_handling.hpp"
@@ -15,7 +16,12 @@
 namespace klvk
 {
 class DeviceContext;
-}
+namespace rhi
+{
+struct DeviceCapabilities;
+class Graphics;
+}  // namespace rhi
+}  // namespace klvk
 
 namespace verlet
 {
@@ -41,6 +47,8 @@ static void CheckResult(cudaError_t result, fmt::format_string<Args...> format_s
     }
 }
 
+[[nodiscard]] std::optional<int> FindCudaDevice(const klvk::rhi::DeviceCapabilities& adapter);
+
 // A Vulkan buffer mapped into CUDA through exported device memory.
 // Access is synchronized by the caller.
 class CudaVkBuffer
@@ -54,7 +62,7 @@ public:
     ~CudaVkBuffer();
 
     [[nodiscard]] bool IsValid() const noexcept { return buffer_ != nullptr; }
-    [[nodiscard]] vk::Buffer GetHandle() const noexcept { return buffer_; }
+    void Bind(klvk::rhi::Graphics& graphics, uint32_t binding) const;
     [[nodiscard]] size_t GetSize() const noexcept { return size_; }
 
     // Device pointer to the same memory the Vulkan buffer is bound to.

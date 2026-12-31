@@ -56,6 +56,8 @@ execute_process(
             --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/fractal/content"
             --plan-entry "manifest\tcontent/klvk_geometry_shader_example_copy_files.manifest"
             --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/geometry_shader/content"
+            --plan-entry "manifest\tcontent/klvk_markdown_example_copy_files.manifest"
+            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/markdown/content"
             --plan-entry "manifest\tcontent/klvk_minimal_cube_example_copy_files.manifest"
             --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_cube/content"
             --plan-entry "manifest\tcontent/klvk_minimal_quad_example_copy_files.manifest"
@@ -119,6 +121,13 @@ include(${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/dependencies/zlib_tar
 set(YAE_klvk_image_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/image)
 add_subdirectory(${YAE_klvk_image_SOURCES} yae_modules/Sunday111/klvk/main/image SYSTEM)
 
+# https://github.com/nlohmann/json develop
+set(YAE_nlohmann_json_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/nlohmann/json/develop)
+add_subdirectory(${YAE_nlohmann_json_SOURCES} yae_modules/nlohmann/json/develop SYSTEM)
+
+set(YAE_klvk_rhi_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/rhi)
+add_subdirectory(${YAE_klvk_rhi_SOURCES} yae_modules/Sunday111/klvk/main/rhi SYSTEM)
+
 set(YAE_refl_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/refl/main/modules/refl)
 add_subdirectory(${YAE_refl_SOURCES} yae_modules/Sunday111/refl/main/modules/refl SYSTEM)
 
@@ -156,10 +165,6 @@ add_subdirectory(${YAE_magic_enum_SOURCES} yae_modules/Neargye/magic_enum/v0.9.8
 # https://github.com/martinus/unordered_dense v4.9.2
 set(YAE_unordered_dense_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/martinus/unordered_dense/v4.9.2)
 add_subdirectory(${YAE_unordered_dense_SOURCES} yae_modules/martinus/unordered_dense/v4.9.2 SYSTEM)
-
-# https://github.com/nlohmann/json develop
-set(YAE_nlohmann_json_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/nlohmann/json/develop)
-add_subdirectory(${YAE_nlohmann_json_SOURCES} yae_modules/nlohmann/json/develop SYSTEM)
 
 # https://github.com/KhronosGroup/Vulkan-Headers v1.4.360
 set(YAE_vulkan_headers_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/KhronosGroup/Vulkan-Headers/v1.4.360)
@@ -293,6 +298,12 @@ add_subdirectory(${YAE_klvk_image_test_SOURCES} yae_modules/Sunday111/klvk/main/
 set(YAE_klvk_kiki_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/kiki)
 add_subdirectory(${YAE_klvk_kiki_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/kiki SYSTEM)
 
+set(YAE_klvk_kiki_style_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/kiki_style)
+add_subdirectory(${YAE_klvk_kiki_style_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/kiki_style SYSTEM)
+
+set(YAE_klvk_markdown_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/markdown)
+add_subdirectory(${YAE_klvk_markdown_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/markdown SYSTEM)
+
 set(YAE_klvk_minimal_cube_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_cube)
 add_subdirectory(${YAE_klvk_minimal_cube_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/minimal_cube SYSTEM)
 
@@ -319,6 +330,9 @@ add_subdirectory(${YAE_klvk_procedural_texture_test_SOURCES} yae_modules/Sunday1
 
 set(YAE_klvk_render_to_texture_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/render_to_texture)
 add_subdirectory(${YAE_klvk_render_to_texture_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/render_to_texture SYSTEM)
+
+set(YAE_klvk_rhi_policy_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/rhi_policy)
+add_subdirectory(${YAE_klvk_rhi_policy_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/rhi_policy SYSTEM)
 
 set(YAE_klvk_shader_cache_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/shader_cache)
 add_subdirectory(${YAE_klvk_shader_cache_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/shader_cache SYSTEM)
@@ -370,6 +384,9 @@ if(TARGET yae_reconcile_staging AND TARGET clip)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_image)
     add_dependencies(klvk_image yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_rhi)
+    add_dependencies(klvk_rhi yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET refl)
     add_dependencies(refl yae_reconcile_staging)
@@ -449,6 +466,12 @@ endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_kiki_example)
     add_dependencies(klvk_kiki_example yae_reconcile_staging)
 endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_kiki_style_test)
+    add_dependencies(klvk_kiki_style_test yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_markdown_example)
+    add_dependencies(klvk_markdown_example yae_reconcile_staging)
+endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_minimal_cube_example)
     add_dependencies(klvk_minimal_cube_example yae_reconcile_staging)
 endif()
@@ -475,6 +498,9 @@ if(TARGET yae_reconcile_staging AND TARGET klvk_procedural_texture_test)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_render_to_texture_example)
     add_dependencies(klvk_render_to_texture_example yae_reconcile_staging)
+endif()
+if(TARGET yae_reconcile_staging AND TARGET klvk_rhi_policy_test)
+    add_dependencies(klvk_rhi_policy_test yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET klvk_shader_cache_test)
     add_dependencies(klvk_shader_cache_test yae_reconcile_staging)

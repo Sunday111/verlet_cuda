@@ -1,3 +1,11 @@
+# Graphics startup
+
+After building `verlet_cuda`, run `python3 tests/graphics.py` to check that OpenGL, disabled CUDA
+interop and hidden CUDA devices all prevent startup. A Vulkan 1.3 software driver is sufficient.
+On a machine with a compatible GPU, `VERLET_TEST_CUDA=1 python3 tests/graphics.py` also checks
+automatic adapter selection. The offscreen smoke run in the project readme exercises buffer imports
+and actual drawing.
+
 # Collision regression
 
 `collisions.cu` runs 121 cases against the production collision routine on the GPU without a window. It checks coincident

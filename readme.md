@@ -1,6 +1,9 @@
 # Clone, Configure And Build
 
-For this project you will need CUDA toolkit installed in your system.
+Install the CUDA toolkit. The simulation requires Vulkan 1.3 and a CUDA-visible NVIDIA adapter
+that supports exporting vertex buffers as opaque file descriptors. OpenGL is rejected, including
+for offscreen replay. On systems with multiple GPUs, startup matches Vulkan and CUDA by device
+UUID before creating the simulation stream. `CUDA_VISIBLE_DEVICES` can restrict that choice.
 
 
 # Clone

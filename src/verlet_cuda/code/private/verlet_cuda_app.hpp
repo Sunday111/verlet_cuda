@@ -11,11 +11,9 @@
 #include "kernels.hpp"
 #include "klvk/application.hpp"
 #include "klvk/camera/camera_2d.hpp"
-#include "klvk/vulkan/descriptor_sets.hpp"
-#include "klvk/vulkan/pipeline_layout.hpp"
-#include "klvk/vulkan/texture.hpp"
-#include "klvk/vulkan/vulkan.hpp"
+#include "klvk/rhi/graphics.hpp"
 #include "klvk/window.hpp"
+#include "klvk_rhi/policy.hpp"
 
 namespace verlet
 {
@@ -31,6 +29,8 @@ public:
     VerletCudaApp();
     ~VerletCudaApp() override;
 
+    [[nodiscard]] klvk::rhi::Requirements GetGraphicsRequirements() const override;
+    [[nodiscard]] bool AcceptVulkanAdapter(const klvk::rhi::DeviceCapabilities& adapter) const override;
     void Initialize() override;
     void CreateCircleMaskTexture();
     void CreatePipeline();
@@ -83,10 +83,9 @@ private:
     size_t render_snapshot_index_ = 0;
     CudaVkBuffer appearances_buffer_;
 
-    std::unique_ptr<klvk::Texture> texture_;
-    klvk::DescriptorSets descriptor_sets_;
-    klvk::PipelineLayout pipeline_layout_;
-    vk::UniquePipeline pipeline_;
+    std::unique_ptr<klvk::rhi::Graphics> graphics_;
+    klvk::rhi::Texture texture_;
+    klvk::rhi::Pipeline pipeline_;
 
     CudaPtr<GridCell> grid_cells_;
     CudaPtr<Vec2f> previous_positions_;
