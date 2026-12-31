@@ -3,9 +3,11 @@
 #include <cuda_runtime.h>
 #include <unistd.h>
 
+#include <cstring>
 #include <utility>
 
 #include "edt/functional/on_scope_leave.hpp"
+#include "klvk/rhi/vulkan.hpp"
 #include "klvk/vulkan/device_context.hpp"
 #include "klvk/vulkan/vulkan_common.hpp"
 
@@ -27,6 +29,29 @@ uint32_t FindMemoryType(vk::PhysicalDevice physical_device, uint32_t type_bits, 
 }
 
 }  // namespace
+
+std::optional<int> FindCudaDevice(const klvk::rhi::DeviceCapabilities& adapter)
+{
+    if (!adapter[klvk::rhi::Feature::CudaInterop]) return std::nullopt;
+
+    // CUDA_VISIBLE_DEVICES may reorder or hide adapters. Only UUIDs identify the same physical GPU.
+    int count = 0;
+    CheckResult(cudaGetDeviceCount(&count), "Enumerating CUDA adapters");
+    for (int index = 0; index < count; ++index)
+    {
+        cudaDeviceProp properties{};
+        CheckResult(cudaGetDeviceProperties(&properties, index), "Inspecting CUDA adapter {}", index);
+        static_assert(sizeof(properties.uuid.bytes) == sizeof(adapter.device_uuid));
+        if (std::memcmp(properties.uuid.bytes, adapter.device_uuid.data(), adapter.device_uuid.size()) == 0)
+            return index;
+    }
+    return std::nullopt;
+}
+
+void CudaVkBuffer::Bind(klvk::rhi::Graphics& graphics, uint32_t binding) const
+{
+    klvk::rhi::SetVulkanVertexBuffer(graphics, binding, buffer_);
+}
 
 CudaVkBuffer::CudaVkBuffer(klvk::DeviceContext& context, size_t bytes) : context_(&context), size_(bytes)
 {

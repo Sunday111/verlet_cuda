@@ -1,6 +1,7 @@
 #include "verlet_cuda_app.hpp"
 
 #include <chrono>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <kiki/ui.hpp>
@@ -13,9 +14,9 @@
 #include "emitters/radial_emitter.hpp"
 #include "klvk/error_handling.hpp"
 #include "klvk/reflection/matrix_reflect.hpp"  // IWYU pragma: keep
+#include "klvk/rhi/vulkan.hpp"
 #include "klvk/texture/procedural_texture_generator.hpp"
 #include "klvk/vulkan/device_context.hpp"
-#include "klvk/vulkan/graphics_pipeline_builder.hpp"
 
 namespace verlet
 {
@@ -63,15 +64,35 @@ VerletCudaApp::~VerletCudaApp()
 {
     if (cuda_stream_)
     {
-        GetDeviceContext().WaitIdleNoexcept();
+        Vulkan().GetDeviceContext().WaitIdleNoexcept();
         cudaStreamSynchronize(cuda_stream_);
         cudaStreamDestroy(cuda_stream_);
     }
 }
 
+klvk::rhi::Requirements VerletCudaApp::GetGraphicsRequirements() const
+{
+    klvk::rhi::Requirements required;
+    required.backend = klvk::rhi::Backend::Vulkan;
+    required[klvk::rhi::Feature::CudaInterop] = true;
+    return required;
+}
+
+bool VerletCudaApp::AcceptVulkanAdapter(const klvk::rhi::DeviceCapabilities& adapter) const
+{
+    if (FindCudaDevice(adapter)) return true;
+    fmt::print(stderr, "Skipping Vulkan adapter '{}'. No CUDA-visible device has the same UUID.\n", adapter.name);
+    return false;
+}
+
 void VerletCudaApp::Initialize()
 {
     klvk::Application::Initialize();
+
+    const auto cuda_device = FindCudaDevice(GetCapabilities());
+    klvk::ErrorHandling::Ensure(cuda_device.has_value(), "The Vulkan adapter is not visible to CUDA");
+    CheckResult(cudaSetDevice(*cuda_device), "Selecting the CUDA adapter matching the Vulkan device");
+    graphics_ = std::make_unique<klvk::rhi::Graphics>(*this);
 
     SetTargetFramerate({60.f});
 
@@ -155,7 +176,7 @@ void VerletCudaApp::PostTick()
         benchmark.previous_frame = frame_end;
     }
     if (benchmark.frame != benchmark.warmup && benchmark.frame != benchmark.warmup + benchmark.samples) return;
-    GetDeviceContext().WaitIdle();
+    Vulkan().GetDeviceContext().WaitIdle();
     CheckResult(cudaStreamSynchronize(cuda_stream_));
     const auto now = std::chrono::steady_clock::now();
     if (benchmark.frame == benchmark.warmup)
@@ -183,35 +204,24 @@ void VerletCudaApp::CreateCircleMaskTexture()
 {
     constexpr auto size = Vec2<size_t>{} + 128;
     const auto pixels = klvk::ProceduralTextureGenerator::CircleMask(size, 2);
-    texture_ = klvk::Texture::CreateR8(GetDeviceContext(), size.Cast<uint32_t>(), pixels);
+    texture_ = graphics_->CreateR8(size.Cast<uint32_t>(), pixels);
 }
 
 void VerletCudaApp::CreatePipeline()
 {
-    klvk::DeviceContext& context = GetDeviceContext();
-    descriptor_sets_ = klvk::DescriptorSets::Builder(context)
-                           .Binding(0, vk::DescriptorType::eCombinedImageSampler, vk::ShaderStageFlagBits::eFragment)
-                           .Build(1);
-    descriptor_sets_.WriteImage(0, 0, texture_->GetView(), texture_->GetSampler());
-
-    {
-        const std::array push_constant_ranges{
-            vk::PushConstantRange{}.setStageFlags(vk::ShaderStageFlagBits::eVertex).setSize(sizeof(PushConstants))};
-        const std::array set_layouts{descriptor_sets_.GetLayoutView()};
-        pipeline_layout_ = klvk::PipelineLayout{context, set_layouts, push_constant_ranges};
-    }
-
-    pipeline_ = klvk::GraphicsPipelineBuilder(*this)
-                    .Layout(pipeline_layout_)
-                    .VertexShaderFile(GetShaderDir() / "cuda_verlet/cuda_verlet.vert.slang")
-                    .FragmentShaderFile(GetShaderDir() / "cuda_verlet/cuda_verlet.frag.slang")
-                    .VertexBinding(0, sizeof(VerletObject), vk::VertexInputRate::eInstance)
-                    .VertexBinding(1, sizeof(VerletAppearance), vk::VertexInputRate::eInstance)
-                    .VertexAttribute(0, 0, vk::Format::eR32G32Sfloat, offsetof(VerletObject, position))
-                    .VertexAttribute(1, 1, vk::Format::eR32G32B32A32Sfloat, offsetof(VerletAppearance, color))
-                    .VertexAttribute(2, 1, vk::Format::eR32G32Sfloat, offsetof(VerletAppearance, scale))
-                    .AlphaBlend()
-                    .Build();
+    using klvk::rhi::VertexFormat;
+    pipeline_ = graphics_->CreatePipeline({
+        .vertex = GetShaderDir() / "cuda_verlet/cuda_verlet.vert.slang",
+        .fragment = GetShaderDir() / "cuda_verlet/cuda_verlet.frag.slang",
+        .bindings = {{0, sizeof(VerletObject), true}, {1, sizeof(VerletAppearance), true}},
+        .attributes =
+            {{0, 0, VertexFormat::Float2, offsetof(VerletObject, position)},
+             {1, 1, VertexFormat::Float4, offsetof(VerletAppearance, color)},
+             {2, 1, VertexFormat::Float2, offsetof(VerletAppearance, scale)}},
+        .textures = 1,
+        .constant_bytes = sizeof(PushConstants),
+        .blend = klvk::rhi::Blend::Straight,
+    });
 }
 
 std::span<VerletObject> VerletCudaApp::ReserveAndGetDevicePtr(size_t required_size)
@@ -226,8 +236,9 @@ std::span<VerletObject> VerletCudaApp::ReserveAndGetDevicePtr(size_t required_si
     auto new_simulation_objects = MakeCudaArray<VerletObject>(new_capacity, cuda_stream_);
     auto new_previous_positions = MakeCudaArray<Vec2f>(new_capacity, cuda_stream_);
     std::array<CudaVkBuffer, kFramesInFlight> new_buffers;
-    for (auto& buffer : new_buffers) buffer = CudaVkBuffer(GetDeviceContext(), sizeof(VerletObject) * new_capacity);
-    CudaVkBuffer new_appearances_buffer(GetDeviceContext(), sizeof(VerletAppearance) * new_capacity);
+    for (auto& buffer : new_buffers)
+        buffer = CudaVkBuffer(Vulkan().GetDeviceContext(), sizeof(VerletObject) * new_capacity);
+    CudaVkBuffer new_appearances_buffer(Vulkan().GetDeviceContext(), sizeof(VerletAppearance) * new_capacity);
     const std::span<VerletObject> new_device_objects{new_simulation_objects.get(), new_capacity};
     const auto new_device_appearances = new_appearances_buffer.GetDeviceSpan<VerletAppearance>();
 
@@ -283,7 +294,7 @@ void VerletCudaApp::SpawnPendingObjects()
         return;
     }
 
-    GetDeviceContext().WaitIdle();
+    Vulkan().GetDeviceContext().WaitIdle();
     CheckResult(cudaStreamSynchronize(cuda_stream_));
 
     if (collision_cache_frame_ != 0)
@@ -370,17 +381,10 @@ void VerletCudaApp::DrawObjects()
 {
     if (used_objects_count_ == 0) return;
 
-    const vk::CommandBuffer command_buffer = GetCurrentCommandBuffer();
-    const std::array descriptor_sets{descriptor_sets_.Get(0)};
-    command_buffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline_.get());
-    command_buffer
-        .bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline_layout_.GetHandle(), 0, descriptor_sets, {});
-
-    const std::array vertex_buffers{
-        render_objects_buffers_.at(render_snapshot_index_).GetHandle(),
-        appearances_buffer_.GetHandle()};
-    const std::array<vk::DeviceSize, 2> offsets{0, 0};
-    command_buffer.bindVertexBuffers(0, vertex_buffers, offsets);
+    graphics_->SetPipeline(pipeline_);
+    graphics_->SetTexture(0, texture_);
+    render_objects_buffers_.at(render_snapshot_index_).Bind(*graphics_, 0);
+    appearances_buffer_.Bind(*graphics_, 1);
 
     // The shader constructs the mat3 from columns.
     PushConstants push_constants{};
@@ -389,14 +393,8 @@ void VerletCudaApp::DrawObjects()
         const Vec3f matrix_column = render_transforms_.world_to_view.GetColumn(column);
         push_constants.columns.at(column) = Vec4f{matrix_column.x(), matrix_column.y(), matrix_column.z(), 0.f};
     }
-    command_buffer.pushConstants(
-        pipeline_layout_.GetHandle(),
-        vk::ShaderStageFlagBits::eVertex,
-        0,
-        sizeof(push_constants),
-        &push_constants);
-
-    command_buffer.draw(6, static_cast<uint32_t>(used_objects_count_), 0, 0);
+    graphics_->SetConstants(std::as_bytes(std::span{&push_constants, 1}));
+    graphics_->Draw(6, static_cast<uint32_t>(used_objects_count_));
 }
 
 void VerletCudaApp::Tick()
