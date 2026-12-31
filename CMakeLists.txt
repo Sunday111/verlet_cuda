@@ -253,9 +253,6 @@ add_subdirectory(${YAE_yae_example_tests_SOURCES} yae_modules/Sunday111/yae-supp
 set(YAE_yae_example_tests_main_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/yae-support/main/modules/examples/yae_example_tests_main)
 add_subdirectory(${YAE_yae_example_tests_main_SOURCES} yae_modules/Sunday111/yae-support/main/modules/examples/yae_example_tests_main SYSTEM)
 
-set(YAE_kiki_benchmark_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/benchmarks/kiki)
-add_subdirectory(${YAE_kiki_benchmark_SOURCES} yae_modules/Sunday111/klvk/main/benchmarks/kiki SYSTEM)
-
 set(YAE_kiki_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/kiki)
 add_subdirectory(${YAE_kiki_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/kiki SYSTEM)
 
@@ -420,9 +417,6 @@ if(TARGET yae_reconcile_staging AND TARGET yae_example_tests)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET yae_example_tests_main)
     add_dependencies(yae_example_tests_main yae_reconcile_staging)
-endif()
-if(TARGET yae_reconcile_staging AND TARGET kiki_benchmark)
-    add_dependencies(kiki_benchmark yae_reconcile_staging)
 endif()
 if(TARGET yae_reconcile_staging AND TARGET kiki_test)
     add_dependencies(kiki_test yae_reconcile_staging)
