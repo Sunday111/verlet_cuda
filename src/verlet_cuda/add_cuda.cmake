@@ -1,3 +1,7 @@
+if(NOT KLVK_ENABLE_VULKAN)
+    message(FATAL_ERROR "verlet_cuda requires the klvk Vulkan backend for CUDA interop. Configure with -DKLVK_ENABLE_VULKAN=ON.")
+endif()
+
 find_package(CUDAToolkit REQUIRED)
 find_package(Thrust REQUIRED CONFIG)
 thrust_create_target(Thrust)

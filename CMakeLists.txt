@@ -37,6 +37,44 @@ set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${YAE_SUPPORT_ROOT}/cmake")
 
 include(yae_lto)
 enable_lto_globally()
+option(KLVK_ENABLE_VULKAN "" ON)
+set(YAE_STAGING_ENTRIES "")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_compute_shader_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/compute_shader/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_curve_fractal_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/curve_fractal/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_fractal_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/fractal/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_geometry_shader_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/geometry_shader/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_markdown_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/markdown/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_minimal_cube_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_cube/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_minimal_quad_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_quad/content")
+if(KLVK_ENABLE_VULKAN)
+    list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_polygon_modes_test_copy_files.manifest")
+    list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/polygon_modes/content")
+endif()
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_post_processing_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/post_processing/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_render_to_texture_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/render_to_texture/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_simple_lit_cube_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/simple_lit_cube/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_stencil_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/stencil/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_text_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/text/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_textured_quad_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/textured_quad/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/klvk_two_textures_example_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/two_textures/content")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "manifest\tcontent/verlet_cuda_copy_files.manifest")
+list(APPEND YAE_STAGING_ENTRIES --plan-entry "source\t${CMAKE_CURRENT_SOURCE_DIR}/src/verlet_cuda/content")
 set(YAE_STAGING_ROOT "${CMAKE_BINARY_DIR}/.yae-staging")
 set(YAE_STAGING_PLAN "${YAE_STAGING_ROOT}/active-manifests.txt")
 find_package(Python3 3.12 REQUIRED COMPONENTS Interpreter)
@@ -46,40 +84,7 @@ execute_process(
             --write-plan
             --manifest-root "${YAE_STAGING_ROOT}"
             --active-manifests "${YAE_STAGING_PLAN}"
-            --plan-entry "manifest\tcontent/klvk_compute_shader_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/compute_shader/content"
-            --plan-entry "manifest\tcontent/klvk_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk/content"
-            --plan-entry "manifest\tcontent/klvk_curve_fractal_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/curve_fractal/content"
-            --plan-entry "manifest\tcontent/klvk_fractal_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/fractal/content"
-            --plan-entry "manifest\tcontent/klvk_geometry_shader_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/geometry_shader/content"
-            --plan-entry "manifest\tcontent/klvk_markdown_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/markdown/content"
-            --plan-entry "manifest\tcontent/klvk_minimal_cube_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_cube/content"
-            --plan-entry "manifest\tcontent/klvk_minimal_quad_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/minimal_quad/content"
-            --plan-entry "manifest\tcontent/klvk_polygon_modes_test_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/polygon_modes/content"
-            --plan-entry "manifest\tcontent/klvk_post_processing_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/post_processing/content"
-            --plan-entry "manifest\tcontent/klvk_render_to_texture_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/render_to_texture/content"
-            --plan-entry "manifest\tcontent/klvk_simple_lit_cube_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/simple_lit_cube/content"
-            --plan-entry "manifest\tcontent/klvk_stencil_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/stencil/content"
-            --plan-entry "manifest\tcontent/klvk_text_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/text/content"
-            --plan-entry "manifest\tcontent/klvk_textured_quad_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/textured_quad/content"
-            --plan-entry "manifest\tcontent/klvk_two_textures_example_copy_files.manifest"
-            --plan-entry "source\t${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/two_textures/content"
-            --plan-entry "manifest\tcontent/verlet_cuda_copy_files.manifest"
-            --plan-entry "source\t${CMAKE_CURRENT_SOURCE_DIR}/src/verlet_cuda/content"
+            ${YAE_STAGING_ENTRIES}
     RESULT_VARIABLE YAE_STAGING_PLAN_RESULT
     ERROR_VARIABLE YAE_STAGING_PLAN_ERROR)
 if(NOT YAE_STAGING_PLAN_RESULT EQUAL 0)
@@ -166,25 +171,31 @@ add_subdirectory(${YAE_magic_enum_SOURCES} yae_modules/Neargye/magic_enum/v0.9.8
 set(YAE_unordered_dense_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/martinus/unordered_dense/v4.9.2)
 add_subdirectory(${YAE_unordered_dense_SOURCES} yae_modules/martinus/unordered_dense/v4.9.2 SYSTEM)
 
-# https://github.com/KhronosGroup/Vulkan-Headers v1.4.360
-set(YAE_vulkan_headers_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/KhronosGroup/Vulkan-Headers/v1.4.360)
-add_subdirectory(${YAE_vulkan_headers_SOURCES} yae_modules/KhronosGroup/Vulkan-Headers/v1.4.360 SYSTEM)
+if(KLVK_ENABLE_VULKAN)
+    # https://github.com/KhronosGroup/Vulkan-Headers v1.4.360
+    set(YAE_vulkan_headers_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/KhronosGroup/Vulkan-Headers/v1.4.360)
+    add_subdirectory(${YAE_vulkan_headers_SOURCES} yae_modules/KhronosGroup/Vulkan-Headers/v1.4.360 SYSTEM)
+endif()
 
-# https://github.com/Sunday111/Vulkan-Hpp cpptrace
-set(YAE_vulkan_hpp_sunday_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/Vulkan-Hpp/cpptrace)
-option(VULKAN_HPP_BUILD_CXX_MODULE "" OFF)
-option(VULKAN_HPP_BUILD_WITH_LOCAL_VULKAN_HPP "" ON)
-option(VULKAN_HPP_DISPATCH_LOADER_DYNAMIC "" ON)
-option(VULKAN_HPP_GENERATOR_BUILD "" OFF)
-option(VULKAN_HPP_PRECOMPILE "" OFF)
-option(VULKAN_HPP_SAMPLES_BUILD "" OFF)
-option(VULKAN_HPP_TESTS_BUILD "" OFF)
-option(VULKAN_HPP_USE_CPPTRACE "" ON)
-add_subdirectory(${YAE_vulkan_hpp_sunday_SOURCES} yae_modules/Sunday111/Vulkan-Hpp/cpptrace SYSTEM)
+if(KLVK_ENABLE_VULKAN)
+    # https://github.com/Sunday111/Vulkan-Hpp cpptrace
+    set(YAE_vulkan_hpp_sunday_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/Vulkan-Hpp/cpptrace)
+    option(VULKAN_HPP_BUILD_CXX_MODULE "" OFF)
+    option(VULKAN_HPP_BUILD_WITH_LOCAL_VULKAN_HPP "" ON)
+    option(VULKAN_HPP_DISPATCH_LOADER_DYNAMIC "" ON)
+    option(VULKAN_HPP_GENERATOR_BUILD "" OFF)
+    option(VULKAN_HPP_PRECOMPILE "" OFF)
+    option(VULKAN_HPP_SAMPLES_BUILD "" OFF)
+    option(VULKAN_HPP_TESTS_BUILD "" OFF)
+    option(VULKAN_HPP_USE_CPPTRACE "" ON)
+    add_subdirectory(${YAE_vulkan_hpp_sunday_SOURCES} yae_modules/Sunday111/Vulkan-Hpp/cpptrace SYSTEM)
+endif()
 
-# https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator v3.4.0
-set(YAE_vma_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0)
-add_subdirectory(${YAE_vma_SOURCES} yae_modules/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0 SYSTEM)
+if(KLVK_ENABLE_VULKAN)
+    # https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator v3.4.0
+    set(YAE_vma_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0)
+    add_subdirectory(${YAE_vma_SOURCES} yae_modules/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/v3.4.0 SYSTEM)
+endif()
 
 set(YAE_kiki_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/kiki)
 add_subdirectory(${YAE_kiki_SOURCES} yae_modules/Sunday111/klvk/main/modules/kiki SYSTEM)
@@ -216,6 +227,7 @@ option(FT_DISABLE_ZLIB "" ON)
 add_subdirectory(${YAE_freetype_SOURCES} yae_modules/freetype/freetype/VER-2-14-3 SYSTEM)
 
 set(YAE_klvk_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/modules/klvk)
+option(KLVK_ENABLE_OPENGL "" ON)
 add_subdirectory(${YAE_klvk_SOURCES} yae_modules/Sunday111/klvk/main/modules/klvk SYSTEM)
 
 set(YAE_verlet_cuda_SOURCES src/verlet_cuda)
@@ -316,8 +328,10 @@ add_subdirectory(${YAE_klvk_pendulum_example_SOURCES} yae_modules/Sunday111/klvk
 set(YAE_klvk_perf_recorder_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/perf_recorder)
 add_subdirectory(${YAE_klvk_perf_recorder_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/perf_recorder SYSTEM)
 
-set(YAE_klvk_polygon_modes_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/polygon_modes)
-add_subdirectory(${YAE_klvk_polygon_modes_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/polygon_modes SYSTEM)
+if(KLVK_ENABLE_VULKAN)
+    set(YAE_klvk_polygon_modes_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/polygon_modes)
+    add_subdirectory(${YAE_klvk_polygon_modes_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/polygon_modes SYSTEM)
+endif()
 
 set(YAE_klvk_post_processing_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/post_processing)
 add_subdirectory(${YAE_klvk_post_processing_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/post_processing SYSTEM)
@@ -331,8 +345,10 @@ add_subdirectory(${YAE_klvk_render_to_texture_example_SOURCES} yae_modules/Sunda
 set(YAE_klvk_rhi_policy_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/rhi_policy)
 add_subdirectory(${YAE_klvk_rhi_policy_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/rhi_policy SYSTEM)
 
-set(YAE_klvk_shader_cache_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/shader_cache)
-add_subdirectory(${YAE_klvk_shader_cache_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/shader_cache SYSTEM)
+if(KLVK_ENABLE_VULKAN)
+    set(YAE_klvk_shader_cache_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/shader_cache)
+    add_subdirectory(${YAE_klvk_shader_cache_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/shader_cache SYSTEM)
+endif()
 
 set(YAE_klvk_simple_lit_cube_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/simple_lit_cube)
 add_subdirectory(${YAE_klvk_simple_lit_cube_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/simple_lit_cube SYSTEM)
@@ -355,8 +371,10 @@ add_subdirectory(${YAE_klvk_timer_manager_test_SOURCES} yae_modules/Sunday111/kl
 set(YAE_klvk_two_textures_example_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/examples/two_textures)
 add_subdirectory(${YAE_klvk_two_textures_example_SOURCES} yae_modules/Sunday111/klvk/main/examples/two_textures SYSTEM)
 
-set(YAE_klvk_vulkan_hpp_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/vulkan_hpp)
-add_subdirectory(${YAE_klvk_vulkan_hpp_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/vulkan_hpp SYSTEM)
+if(KLVK_ENABLE_VULKAN)
+    set(YAE_klvk_vulkan_hpp_test_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/klvk/main/tests/vulkan_hpp)
+    add_subdirectory(${YAE_klvk_vulkan_hpp_test_SOURCES} yae_modules/Sunday111/klvk/main/tests/vulkan_hpp SYSTEM)
+endif()
 
 set(YAE_refl_tests_SOURCES ${YAE_CLONED_REPOSITORIES_DIR}/Sunday111/refl/main/modules/refl_tests)
 add_subdirectory(${YAE_refl_tests_SOURCES} yae_modules/Sunday111/refl/main/modules/refl_tests SYSTEM)
