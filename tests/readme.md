@@ -195,6 +195,12 @@ application cadence, including simulation synchronisation and rendering submissi
 timestamps. Batch mean timing still drains both APIs at the interval boundaries.
 Offscreen runs also save final captures.
 
+The script invokes `verlet_cuda --klvk run` with an absolute path to each version 2 configuration.
+Each file specifies a fixed 60 Hz clock, an exit frame one frame after sampling, and
+`application.burst_benchmark` with the emitter settings, sample interval and absolute CSV output path.
+Offscreen configurations specify `"size": [1920, 1080]` and a capture on the exit frame.
+Reusing a configuration overwrites its CSV and capture files.
+
 The CPU-only layout regression checks bounds, non-overlap, rejected oversized packing, and identical geometry across
 ordered and shuffled storage. Run it explicitly:
 

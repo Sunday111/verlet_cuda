@@ -44,6 +44,48 @@ yae build
 yae run
 ```
 
+## Record and replay
+
+Use `--` to forward arguments through YAE. Relative klvk paths resolve from the executable directory
+(`build/bin` by default). Use an absolute path for a configuration in the checkout.
+
+```bash
+yae run verlet_cuda -- --help
+yae run verlet_cuda -- --klvk help
+yae run verlet_cuda -- --klvk record
+yae run verlet_cuda -- --klvk record session.json
+yae run verlet_cuda -- --klvk replay session.json
+```
+
+Omit the filename to save a random `record_<hex>.json` beside the executable. klvk retries if the name
+is taken and prints the final path when the window closes.
+
+Close the recording window to save the session. The default recording measures frame durations.
+For MP4 export, record with a fixed clock and even framebuffer dimensions. Replay uses the saved
+timing and dimensions. Video export runs offscreen and requires FFmpeg. AV1 is the default codec.
+AV1 and H.264 use NVIDIA NVENC by default. Use `--device cpu` or set `video.device` to `"cpu"` in JSON
+for software encoding. MPEG-4 always requires the CPU.
+
+```bash
+yae run verlet_cuda -- --klvk record fixed.json --size 1280x720 --fps 60
+yae run verlet_cuda -- --klvk replay fixed.json --video
+```
+
+A bare `--video` saves a randomly named `replay_<hex>.mp4` beside the recording and prints the final path.
+Use `--video fixed.mp4` to choose the filename yourself.
+
+## Offscreen smoke check
+
+```bash
+yae run verlet_cuda -- --klvk run "$PWD/diagnostics/smoke.json"
+```
+
+The [version 2 configuration](diagnostics/smoke.json) sets `size` to 1280×720 and `clock.fps` to 60,
+schedules mouse input and captures frames 30 and 60 without the UI. The application exits after
+writing `settled.ppm` and `fallen.ppm` under `build/bin/verlet_cuda-smoke/`. Offscreen runs still require
+a CUDA-capable GPU with Vulkan interop. The [application benchmark](tests/readme.md#burst-emitter-and-application-benchmark)
+uses the same configuration format with an `application.burst_benchmark` object.
+
 # Documentation
 
 [Illustrated CUDA optimisation tutorial](documentation/optimisations.html) — a standalone HTML guide to the

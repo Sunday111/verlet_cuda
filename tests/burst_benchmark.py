@@ -36,8 +36,8 @@ def main():
         frame_path = Path(str(result_path) + '.frames.csv')
         frame_path.unlink(missing_ok=True)
         config = {
-            'version': 1, 'presentation': args.presentation,
-            'clock': {'mode': 'fixed', 'step_seconds': 1 / 60},
+            'version': 2, 'presentation': args.presentation,
+            'clock': {'mode': 'fixed', 'fps': 60},
             'exit': {'frame': args.warmup + args.samples + 1},
             'application': {'burst_benchmark': {
                 'particles': count, 'warmup': args.warmup, 'samples': args.samples,
@@ -47,13 +47,13 @@ def main():
             }},
         }
         if args.presentation == 'offscreen':
-            config['framebuffer_size'] = [1920, 1080]
+            config['size'] = [1920, 1080]
             config['captures'] = [{'frame': args.warmup + args.samples + 1,
                                    'path': str(output / f'{name}.ppm'), 'include_ui': False}]
         config_path = output / f'{name}.json'
         config_path.write_text(json.dumps(config, indent=2) + '\n')
         with (output / f'{name}.log').open('w') as log:
-            subprocess.run([str(binary), '--klvk-diagnostics', str(config_path)],
+            subprocess.run([str(binary), '--klvk', 'run', str(config_path)],
                            stdout=log, stderr=subprocess.STDOUT, check=True, timeout=300)
         if not result_path.exists():
             raise RuntimeError(f'Benchmark produced no results; inspect {output / (name + ".log")}')
