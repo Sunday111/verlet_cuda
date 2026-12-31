@@ -4,7 +4,7 @@
 void Main(int argc, char** argv)
 {
     verlet::VerletCudaApp app;
-    app.RunWithArguments(argc, argv);
+    app.RunWithArguments(argc, argv, klvk::VideoEncodingDevice::Gpu);
 }
 
 int main(int argc, char** argv)

@@ -57,7 +57,9 @@ yae run verlet_cuda -- --klvk replay session.json
 
 Close the recording window to save the session. The default recording measures frame durations.
 For MP4 export, record with a fixed clock and even framebuffer dimensions. Replay uses the saved
-timing and dimensions. Video export runs offscreen and requires FFmpeg.
+timing and dimensions. Video export runs offscreen and requires FFmpeg. AV1 is the default codec.
+AV1 and H.264 use NVIDIA NVENC by default. Use `--device cpu` or set `video.device` to `"cpu"` in JSON
+for software encoding. MPEG-4 always requires the CPU.
 
 ```bash
 yae run verlet_cuda -- --klvk record fixed.json --size 1280x720 --fps 60
