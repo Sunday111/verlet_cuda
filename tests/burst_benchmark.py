@@ -9,6 +9,13 @@ import subprocess
 import tempfile
 
 
+def duration(value):
+    ms = float(value)
+    if not math.isfinite(ms) or ms < 0:
+        raise ValueError(f'Invalid duration: {value}')
+    return ms
+
+
 def read_result(args, count, result_path, frame_path):
     with result_path.open() as stream:
         rows = list(csv.DictReader(stream))
@@ -17,14 +24,22 @@ def read_result(args, count, result_path, frame_path):
     row = rows[0]
     if int(row['particles']) != count or int(row['frames']) != args.samples:
         raise RuntimeError(f'Unexpected benchmark population or sample count in {result_path}')
-    result = {'particles': count, 'mean_ms': float(row['total_ms']) / args.samples,
+    result = {'particles': count, 'mean_ms': duration(row['total_ms']) / args.samples,
               'presentation': args.presentation, 'shuffle_storage': args.shuffle_storage,
               'packing': args.packing, 'warmup': args.warmup, 'samples': args.samples,
               'speed': args.speed, 'motion': args.motion}
     result['framebuffer_width'] = int(row['framebuffer_width'])
     result['framebuffer_height'] = int(row['framebuffer_height'])
+    duration(row['mean_ms'])
+    if min(result['framebuffer_width'], result['framebuffer_height']) <= 0:
+        raise ValueError('Invalid framebuffer dimensions')
+    times = []
     with frame_path.open() as stream:
-        times = sorted(float(row['post_tick_ms']) for row in csv.DictReader(stream))
+        for index, row in enumerate(csv.DictReader(stream)):
+            if int(row['sample']) != index:
+                raise ValueError(f'Expected sample {index} in {frame_path}')
+            times.append(duration(row['post_tick_ms']))
+    times.sort()
     if len(times) != args.samples:
         raise RuntimeError(f'Incomplete frame timings: {frame_path}')
     result['post_tick_ms'] = {
@@ -59,10 +74,20 @@ def main():
     binary = args.binary.resolve(strict=True)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
+    if len(set(args.particles)) != len(args.particles):
+        parser.error('particle counts must be unique')
+    with tempfile.TemporaryDirectory(dir=output) as staging:
+        stage = Path(staging)
+        run_batch(args, binary, output, stage)
+        for artifact in stage.iterdir():
+            artifact.replace(output / artifact.name)
+
+
+def run_batch(args, binary, output, stage):
     results = []
     for count in args.particles:
         name = str(count)
-        result_path = output / f'{name}.csv'
+        result_path = stage / f'{name}.csv'
         frame_path = Path(str(result_path) + '.frames.csv')
         config = {
             'version': 2, 'presentation': args.presentation,
@@ -78,26 +103,23 @@ def main():
         if args.presentation == 'offscreen':
             config['size'] = [1920, 1080]
             config['captures'] = [{'frame': args.warmup + args.samples + 1,
-                                   'path': str(output / f'{name}.ppm'), 'include_ui': False}]
-        config_path = output / f'{name}.json'
+                                   'path': str(stage / f'{name}.ppm'), 'include_ui': False}]
+        config_path = stage / f'{name}.json'
         config_path.write_text(json.dumps(config, indent=2) + '\n')
-        with tempfile.TemporaryDirectory(dir=output) as staging:
-            report = Path(staging) / result_path.name
-            timings = Path(staging) / frame_path.name
-            config['application']['burst_benchmark']['output'] = str(report)
-            staged_config = Path(staging) / config_path.name
-            staged_config.write_text(json.dumps(config, indent=2) + '\n')
-            with (output / f'{name}.log').open('w') as log:
-                subprocess.run([str(binary), '--klvk', 'run', str(staged_config)],
-                               stdout=log, stderr=subprocess.STDOUT, check=True, timeout=300)
-            if not report.is_file() or not timings.is_file():
-                raise RuntimeError(f'Missing benchmark results. Inspect {output / (name + ".log")}')
-            result = read_result(args, count, report, timings)
-            report.replace(result_path)
-            timings.replace(frame_path)
+        with (output / f'{name}.log').open('w') as log:
+            subprocess.run([str(binary), '--klvk', 'run', str(config_path)],
+                           stdout=log, stderr=subprocess.STDOUT, check=True, timeout=300)
+        result = read_result(args, count, result_path, frame_path)
+        config['application']['burst_benchmark']['output'] = str(output / result_path.name)
+        if args.presentation == 'offscreen':
+            capture = stage / f'{name}.ppm'
+            if not capture.is_file() or not capture.stat().st_size:
+                raise RuntimeError(f'Missing capture: {capture}')
+            config['captures'][0]['path'] = str(output / capture.name)
+        config_path.write_text(json.dumps(config, indent=2) + '\n')
         results.append(result)
-        (output / 'summary.json').write_text(json.dumps(results, indent=2) + '\n')
         print(f"{count:,}: {result['mean_ms']:.3f} ms ({args.presentation})", flush=True)
+    (stage / 'summary.json').write_text(json.dumps(results, indent=2, allow_nan=False) + '\n')
 
 
 if __name__ == '__main__':

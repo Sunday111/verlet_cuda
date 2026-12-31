@@ -233,3 +233,5 @@ clang++ -O2 -std=c++23 -I src/verlet_cuda/code/private \
   tests/particle_capacity.cpp -o "$out/particle-capacity"
 "$out/particle-capacity"
 ```
+
+Run `python3 tests/test_burst_benchmark.py` to check report validation without a GPU. The wrapper stages the entire batch before replacing reports, replay configurations and offscreen captures. Logs always describe the latest attempt.
